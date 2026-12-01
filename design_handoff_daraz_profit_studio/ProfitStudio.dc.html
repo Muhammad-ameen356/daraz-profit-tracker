@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/organic-76451519-ddb7-4291-8036-b7cf467bd932/styles.css">
+<script src="_ds/organic-76451519-ddb7-4291-8036-b7cf467bd932/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:var(--color-bg);}
+a{color:var(--color-accent-700);}
+a:hover{color:var(--color-accent-800);}
+input[type=number]::-webkit-inner-spin-button{opacity:0.4;}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" data-dps="{{ uid }}" style="position:relative;min-height:100vh;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);font-size:14px;line-height:1.5;letter-spacing:-0.005em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;">
+
+<header style="position:sticky;top:0;z-index:30;background:color-mix(in srgb, var(--color-bg) 90%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--color-divider);">
+  <div style="max-width:1440px;margin:0 auto;padding:12px {{ padX }};display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;">
+    <div style="order:1;flex:1 1 180px;min-width:0;display:flex;align-items:center;gap:12px;">
+      <div style="position:relative;width:40px;height:40px;flex:none;">
+        <span style="position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--color-accent);"></span>
+        <span style="position:absolute;right:0;bottom:0;width:24px;height:24px;border-radius:50%;background:var(--color-accent-2);mix-blend-mode:multiply;"></span>
+      </div>
+      <div style="min-width:0;">
+        <div style="font-family:var(--font-heading);font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Daraz Profit Studio</div>
+        <div style="font-size:12px;color:var(--color-neutral-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Weekly Statement &amp; Per-Item SKU Profit Tracker</div>
+      </div>
+    </div>
+    <nav style="order:{{ tabsOrder }};flex:{{ tabsFlex }};min-width:0;display:flex;gap:4px;padding:4px;background:var(--color-surface);border-radius:999px;overflow-x:auto;">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+        <button onClick="{{ t.go }}" style="flex:none;display:inline-flex;align-items:center;gap:8px;padding:7px 10px 7px 16px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:14px;font-weight:500;white-space:nowrap;background:{{ t.bg }};color:{{ t.fg }};box-shadow:{{ t.shadow }};">
+          <span>{{ t.label }}</span>
+          <span style="min-width:24px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;text-align:center;background:{{ t.badgeBg }};color:{{ t.badgeFg }};">{{ t.count }}</span>
+        </button>
+      </sc-for>
+    </nav>
+    <div style="order:{{ syncOrder }};flex:{{ syncFlex }};display:flex;justify-content:flex-end;">
+      <sc-if value="{{ isCloud }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ openModal }}" style="display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid var(--color-accent-2-300);background:var(--color-accent-2-100);cursor:pointer;font:inherit;font-size:13px;color:var(--color-accent-2-800);white-space:nowrap;" style-hover="background:var(--color-accent-2-200);">
+          <span style="padding:3px 9px;border-radius:999px;background:var(--color-accent-2-700);color:var(--color-neutral-100);font-size:10.5px;font-weight:600;letter-spacing:0.08em;">CLOUD</span>
+          <span style="max-width:170px;overflow:hidden;text-overflow:ellipsis;">{{ cloudEmail }}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+        </button>
+      </sc-if>
+      <sc-if value="{{ isLocal }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ openModal }}" style="display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 12px;border-radius:999px;border:1px solid var(--color-divider);background:var(--color-neutral-100);cursor:pointer;font:inherit;font-size:13px;color:var(--color-text);white-space:nowrap;" style-hover="background:var(--color-accent-100);border-color:var(--color-accent-300);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="2" y1="12" y2="12"></line><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+          <span>Local Session</span>
+          <span style="color:var(--color-neutral-500);">·</span>
+          <span style="font-weight:600;color:var(--color-accent-700);">Sign In</span>
+        </button>
+      </sc-if>
+    </div>
+  </div>
+</header>
+
+<main style="max-width:1440px;margin:0 auto;padding:24px {{ padX }} 96px;display:flex;flex-direction:column;gap:20px;">
+
+<sc-if value="{{ showOnboarding }}" hint-placeholder-val="{{ false }}">
+  <section style="display:flex;flex-direction:column;gap:24px;padding:16px 0;">
+    <div style="max-width:720px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;">
+      <span class="tag tag-accent">First-time setup</span>
+      <h1 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:clamp(30px,4vw,44px);margin:0;text-wrap:pretty;">Know your real profit on every Daraz order</h1>
+      <p style="font-size:16px;color:var(--color-neutral-700);max-width:600px;margin:0;text-wrap:pretty;">Two files and you're set. Your cost catalog is saved once; each week you drop in the Daraz statement and every order item is reconciled against it.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;">
+      <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span style="width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:22px;background:{{ step1.circle }};color:var(--color-neutral-100);">1</span>
+          <div>
+            <div style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:21px;line-height:1.2;">Upload Product Cost Catalog Once</div>
+            <div style="font-size:13px;color:var(--color-neutral-700);">Seller SKU, item cost and packaging cost per unit</div>
+          </div>
+        </div>
+        <sc-if value="{{ catalogPending }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ loadCatalog }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;border-radius:24px;border:2px dashed var(--color-neutral-400);background:var(--color-bg);cursor:pointer;font:inherit;color:var(--color-text);" style-hover="border-color:var(--color-accent);background:var(--color-accent-100);">
+            <span style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-100);color:var(--color-accent-700);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg></span>
+            <span style="font-weight:600;">Drop your product sheet</span>
+            <span style="font-size:12.5px;color:var(--color-neutral-700);">.xlsx, .xls or .csv</span>
+          </button>
+        </sc-if>
+        <sc-if value="{{ catalogReady }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:24px;background:var(--color-accent-2-100);color:var(--color-accent-2-800);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+            <span style="font-weight:600;">{{ catalogDoneLabel }}</span>
+          </div>
+        </sc-if>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span style="width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:22px;background:var(--color-accent);color:var(--color-neutral-100);">2</span>
+          <div>
+            <div style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:21px;line-height:1.2;">Drop Weekly Daraz Statement CSV</div>
+            <div style="font-size:13px;color:var(--color-neutral-700);">Seller Center → Finance → Account Statements</div>
+          </div>
+        </div>
+        <button onClick="{{ loadStatements }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 16px;border-radius:24px;border:2px dashed var(--color-neutral-400);background:var(--color-bg);cursor:pointer;font:inherit;color:var(--color-text);opacity:{{ step2.opacity }};" style-hover="border-color:var(--color-accent);background:var(--color-accent-100);">
+          <span style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-100);color:var(--color-accent-700);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 13h2"></path><path d="M14 13h2"></path><path d="M8 17h2"></path><path d="M14 17h2"></path></svg></span>
+          <span style="font-weight:600;">Drop this week's statement</span>
+          <span style="font-size:12.5px;color:var(--color-neutral-700);">{{ step2.hint }}</span>
+        </button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:var(--radius-lg);background:var(--color-surface);">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <h4 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;margin:0;">How the numbers are counted</h4>
+        <button class="btn btn-ghost" onClick="{{ loadSample }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">Skip and load sample data</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px;">
+        <div style="display:flex;gap:12px;">
+          <span style="width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-2-700);color:var(--color-neutral-100);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <div><div style="font-weight:600;">Per-item COGS</div><div style="font-size:13px;color:var(--color-neutral-800);text-wrap:pretty;">Item and packaging cost is charged once for each delivered unit, matched by Seller SKU.</div></div>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <span style="width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-2-700);color:var(--color-neutral-100);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <div><div style="font-weight:600;">VAT included, counted once</div><div style="font-size:13px;color:var(--color-neutral-800);text-wrap:pretty;">Daraz prices already include sales tax. Only the withheld amount on the statement is deducted, never added again on top of revenue.</div></div>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <span style="width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-2-700);color:var(--color-neutral-100);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <div><div style="font-weight:600;">Rs 0 COGS on canceled items</div><div style="font-size:13px;color:var(--color-neutral-800);text-wrap:pretty;">Canceled and penalty-only legs carry no stock cost. Only the penalty itself reduces profit.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ showWeekly }}" hint-placeholder-val="{{ true }}">
+  <section style="display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;">
+    <button onClick="{{ uploadStatement }}" style="flex:1 1 280px;display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:24px;border:2px dashed var(--color-neutral-400);background:var(--color-neutral-100);cursor:pointer;font:inherit;color:var(--color-text);text-align:left;" style-hover="border-color:var(--color-accent);background:var(--color-accent-100);">
+      <span style="width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-100);color:var(--color-accent-700);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg></span>
+      <span style="display:flex;flex-direction:column;min-width:0;">
+        <span style="font-weight:600;">Upload Weekly Daraz Statement</span>
+        <span style="font-size:12px;color:var(--color-neutral-700);">.csv / .xlsx · auto-handles ; or , delimiters</span>
+      </span>
+    </button>
+    <div style="flex:999 1 480px;min-width:0;display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:var(--color-neutral-400) transparent;">
+      <button onClick="{{ allPill.select }}" style="flex:none;min-width:150px;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 16px;border-radius:22px;text-align:left;cursor:pointer;font:inherit;color:var(--color-text);border:1.5px solid {{ allPill.bd }};background:{{ allPill.bg }};">
+        <span style="font-size:12px;font-weight:500;color:var(--color-neutral-700);">Combined</span>
+        <span style="font-weight:600;">{{ allPill.label }}</span>
+        <span style="font-size:13px;">{{ allPill.payout }}</span>
+      </button>
+      <sc-for list="{{ stmtPills }}" as="p" hint-placeholder-count="4">
+        <div style="flex:none;position:relative;min-width:176px;border-radius:22px;border:1.5px solid {{ p.bd }};background:{{ p.bg }};">
+          <button onClick="{{ p.select }}" style="width:100%;display:flex;flex-direction:column;gap:1px;padding:10px 40px 10px 16px;border:0;background:transparent;text-align:left;cursor:pointer;font:inherit;color:var(--color-text);border-radius:22px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--color-neutral-700);">{{ p.week }} · #{{ p.no }}</span>
+            <span style="font-weight:600;">{{ p.period }}</span>
+            <span style="font-size:13px;">{{ p.payout }}</span>
+          </button>
+          <button onClick="{{ p.remove }}" title="Remove statement" style="position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:0;background:transparent;color:var(--color-neutral-600);display:grid;place-items:center;cursor:pointer;" style-hover="background:oklch(0.95 0.035 27);color:oklch(0.5 0.16 27);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </button>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <sc-if value="{{ hasMissing }}" hint-placeholder-val="{{ false }}">
+    <section style="display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:var(--radius-lg);background:oklch(0.96 0.05 88);border:1px solid oklch(0.86 0.1 85);">
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:oklch(0.9 0.09 85);color:oklch(0.45 0.11 70);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></span>
+        <div style="flex:1;min-width:0;">
+          <div style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:18px;line-height:1.25;color:oklch(0.36 0.08 60);">{{ missingTitle }}</div>
+          <div style="font-size:13px;color:oklch(0.4 0.07 60);text-wrap:pretty;">These units are counted at Rs 0 cost, so the profit below is overstated. Add costs to recalculate.</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <sc-for list="{{ missingRows }}" as="m" hint-placeholder-count="2">
+          <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:12px 14px;border-radius:22px;background:color-mix(in srgb, var(--color-neutral-100) 75%, transparent);">
+            <div style="flex:1 1 200px;min-width:0;">
+              <div style="font-size:11px;color:oklch(0.4 0.07 60);">Seller SKU</div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;">{{ m.sku }}</div>
+              <div style="font-size:12px;color:var(--color-neutral-700);">{{ m.name }}</div>
+            </div>
+            <div style="flex:0 0 76px;">
+              <div style="font-size:11px;color:oklch(0.4 0.07 60);">Units Sold</div>
+              <div style="font-size:16px;font-weight:600;">{{ m.units }}</div>
+            </div>
+            <label style="flex:0 1 130px;display:flex;flex-direction:column;gap:4px;">
+              <span style="font-size:11px;color:oklch(0.4 0.07 60);">Item Cost (Rs)</span>
+              <input class="input" type="number" placeholder="0" value="{{ m.cost }}" onChange="{{ m.onCost }}" style="background:var(--color-neutral-100);">
+            </label>
+            <label style="flex:0 1 120px;display:flex;flex-direction:column;gap:4px;">
+              <span style="font-size:11px;color:oklch(0.4 0.07 60);">Pkg Cost (Rs)</span>
+              <input class="input" type="number" placeholder="0" value="{{ m.pkg }}" onChange="{{ m.onPkg }}" style="background:var(--color-neutral-100);">
+            </label>
+            <button class="btn btn-primary" onClick="{{ m.save }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">Save</button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;">
+    <div style="display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+      <div style="font-size:13px;font-weight:500;color:var(--color-neutral-700);">Daraz Net Payout</div>
+      <div style="font-size:34px;font-weight:500;letter-spacing:-0.035em;line-height:1.1;">{{ k.payout }}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;padding-top:10px;border-top:1px dashed var(--color-divider);margin-top:auto;">
+        <div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--color-neutral-700);">Buyer revenue</span><span style="font-weight:500;">{{ k.rev }}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--color-neutral-700);">Net Daraz fees</span><span style="font-weight:500;color:oklch(0.5 0.16 27);">{{ k.fees }}</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+      <div style="font-size:13px;font-weight:500;color:var(--color-neutral-700);">Item + Packaging Cost</div>
+      <div style="font-size:34px;font-weight:500;letter-spacing:-0.035em;line-height:1.1;">{{ k.cogs }}</div>
+      <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;padding-top:10px;border-top:1px dashed var(--color-divider);margin-top:auto;">
+        <div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--color-neutral-700);">Item cost</span><span style="font-weight:500;">{{ k.item }}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--color-neutral-700);">Packaging</span><span style="font-weight:500;">{{ k.pkg }}</span></div>
+        <sc-if value="{{ k.hasCredit }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;justify-content:space-between;gap:8px;"><span style="color:var(--color-neutral-700);">Return inventory credit</span><span style="font-weight:500;color:var(--color-accent-2-700);">{{ k.credit }}</span></div>
+        </sc-if>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:var(--radius-lg);background:{{ k.profitBg }};border:1px solid {{ k.profitBd }};">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+        <div style="font-size:13px;font-weight:500;color:{{ k.profitFg }};">Final Net Profit</div>
+        <span style="font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--color-neutral-100);color:{{ k.profitFg }};">{{ k.margin }} margin</span>
+      </div>
+      <div style="font-size:34px;font-weight:500;letter-spacing:-0.035em;line-height:1.1;color:{{ k.profitFg }};">{{ k.profit }}</div>
+      <button onClick="{{ toggleWht }}" role="switch" style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border-radius:999px;border:1px solid var(--color-divider);background:var(--color-neutral-100);cursor:pointer;font:inherit;font-size:12.5px;color:var(--color-text);text-align:left;">
+        <span style="position:relative;width:34px;height:20px;flex:none;border-radius:999px;background:{{ wht.track }};"><span style="position:absolute;top:2px;left:{{ wht.knob }};width:16px;height:16px;border-radius:50%;background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);transition:left 0.15s;"></span></span>
+        <span><b>+WHT Credit</b> · Filer-adjusted <span style="color:var(--color-neutral-700);">{{ wht.amt }}</span></span>
+      </button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+      <div style="font-size:13px;font-weight:500;color:var(--color-neutral-700);">ROI on Cost</div>
+      <div style="font-size:34px;font-weight:500;letter-spacing:-0.035em;line-height:1.1;">{{ k.roi }}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:10px;border-top:1px dashed var(--color-divider);margin-top:auto;">
+        <span class="tag tag-neutral" style="font-weight:500;">{{ k.orders }} orders</span>
+        <span class="tag tag-accent-2" style="font-weight:500;">{{ k.delivered }} delivered</span>
+        <span class="tag" style="font-weight:500;background:oklch(0.95 0.035 27);color:oklch(0.45 0.15 27);">{{ k.returns }} returns</span>
+        <span class="tag tag-neutral" style="font-weight:500;">{{ k.cancels }} cancels</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;">
+    <div style="flex:7 1 540px;min-width:0;display:flex;flex-direction:column;gap:12px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:4px;">
+        <div style="min-width:0;">
+          <h3 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:22px;margin:0;">Statement P&amp;L</h3>
+          <div style="font-size:13px;color:var(--color-neutral-700);">{{ viewLabel }}</div>
+        </div>
+        <button class="btn btn-primary" onClick="{{ exportXlsx }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+          Export Excel (.xlsx)
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 112px 60px;gap:10px;padding:0 6px 8px;border-bottom:1px solid var(--color-divider);font-size:12px;font-weight:500;color:var(--color-neutral-700);">
+        <span>Category</span><span style="text-align:right;">Amount (PKR)</span><span style="text-align:right;">% of Rev</span>
+      </div>
+      <div style="display:flex;flex-direction:column;">
+        <sc-for list="{{ wfRows }}" as="r" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 112px 60px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);">
+            <div style="min-width:0;"><div style="font-weight:500;">{{ r.label }}</div><div style="font-size:12px;color:var(--color-neutral-700);">{{ r.sub }}</div></div>
+            <div style="text-align:right;font-weight:500;color:{{ r.color }};">{{ r.amt }}</div>
+            <div style="text-align:right;font-size:13px;color:var(--color-neutral-700);">{{ r.pct }}</div>
+          </div>
+        </sc-for>
+        <button onClick="{{ toggleOverhead }}" style="display:grid;grid-template-columns:minmax(0,1fr) 112px 60px;gap:10px;align-items:center;padding:9px 6px;border:0;border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:12px;" style-hover="background:color-mix(in srgb, var(--color-text) 4%, transparent);">
+          <div style="min-width:0;display:flex;gap:8px;align-items:flex-start;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="margin-top:3px;flex:none;transform:rotate({{ ohRot }});transition:transform 0.15s;"><path d="m9 18 6-6-6-6"></path></svg>
+            <div><div style="font-weight:500;">Store Overhead / Unlinked Fees</div><div style="font-size:12px;color:var(--color-neutral-700);">Ad top-ups, storage and non-order charges</div></div>
+          </div>
+          <div style="text-align:right;font-weight:500;color:oklch(0.5 0.16 27);">{{ oh.amt }}</div>
+          <div style="text-align:right;font-size:13px;color:var(--color-neutral-700);">{{ oh.pct }}</div>
+        </button>
+        <sc-if value="{{ ohOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:2px;margin:6px 0 6px 30px;padding:8px 12px;border-radius:18px;background:var(--color-bg);">
+            <sc-for list="{{ ohRows }}" as="o" hint-placeholder-count="2">
+              <div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px;"><span style="color:var(--color-neutral-800);">{{ o.name }}</span><span style="font-weight:500;">{{ o.amt }}</span></div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 112px 60px;gap:10px;align-items:center;padding:13px 6px 13px 14px;margin:8px 0;border-radius:20px;background:var(--color-surface);">
+          <div style="min-width:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;">
+            <span style="font-weight:600;font-size:15px;">Daraz Net Payout</span>
+            <span class="tag tag-accent-2" style="gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Matches bank payout</span>
+          </div>
+          <div style="text-align:right;font-weight:600;font-size:16px;">{{ k.payoutN }}</div>
+          <div style="text-align:right;font-size:13px;color:var(--color-neutral-700);">{{ k.payoutPct }}</div>
+        </div>
+        <sc-for list="{{ costRows }}" as="r" hint-placeholder-count="3">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) 112px 60px;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);">
+            <div style="min-width:0;"><div style="font-weight:500;">{{ r.label }}</div><div style="font-size:12px;color:var(--color-neutral-700);">{{ r.sub }}</div></div>
+            <div style="text-align:right;font-weight:500;color:{{ r.color }};">{{ r.amt }}</div>
+            <div style="text-align:right;font-size:13px;color:var(--color-neutral-700);">{{ r.pct }}</div>
+          </div>
+        </sc-for>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 112px 60px;gap:10px;align-items:center;padding:16px 6px 16px 16px;margin-top:10px;border-radius:22px;background:{{ k.profitBg }};">
+          <div style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:19px;line-height:1.2;color:{{ k.profitFg }};">Final Net Profit</div>
+          <div style="text-align:right;font-weight:600;font-size:19px;color:{{ k.profitFg }};">{{ k.profitN }}</div>
+          <div style="text-align:right;font-size:13px;font-weight:500;color:{{ k.profitFg }};">{{ k.margin }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:5 1 380px;min-width:0;display:flex;flex-direction:column;gap:16px;">
+      <sc-if value="{{ hasIssues }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--radius-lg);background:var(--color-neutral-900);color:var(--color-neutral-100);">
+          <span style="width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent);color:var(--color-neutral-900);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg></span>
+          <div style="flex:1 1 180px;min-width:0;">
+            <div style="font-weight:600;font-size:15px;">{{ issuesTitle }}</div>
+            <div style="font-size:12.5px;color:var(--color-neutral-300);">Mark resellable stock and log approved claims to recover cost.</div>
+          </div>
+          <button class="btn btn-primary" onClick="{{ goReturns }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">Review</button>
+        </div>
+      </sc-if>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <h4 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;margin:0;">Loss-Making Delivered Items</h4>
+          <span style="padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:{{ lossBadge.bg }};color:{{ lossBadge.fg }};">{{ lossCount }}</span>
+        </div>
+        <div style="font-size:13px;color:var(--color-neutral-700);margin-top:-6px;">Units where the Daraz payout didn't cover item + packaging cost.</div>
+        <sc-if value="{{ hasLoss }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <sc-for list="{{ lossRows }}" as="l" hint-placeholder-count="3">
+              <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:20px;background:var(--color-bg);">
+                <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;">
+                  <div style="min-width:0;">
+                    <div style="font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:500;">{{ l.sku }}</div>
+                    <div style="font-size:12.5px;color:var(--color-neutral-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ l.name }} · Order {{ l.orderNo }}</div>
+                  </div>
+                  <span style="flex:none;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;background:oklch(0.95 0.035 27);color:oklch(0.48 0.16 27);white-space:nowrap;">{{ l.loss }}</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;">
+                  <div><div style="color:var(--color-neutral-700);">Sold</div><div style="font-size:13px;font-weight:500;">{{ l.sold }}</div></div>
+                  <div><div style="color:var(--color-neutral-700);">Payout</div><div style="font-size:13px;font-weight:500;">{{ l.payout }}</div></div>
+                  <div><div style="color:var(--color-neutral-700);">Cost + Pkg</div><div style="font-size:13px;font-weight:500;">{{ l.cost }}</div></div>
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ lossMore }}" hint-placeholder-val="{{ false }}">
+              <button class="btn btn-ghost" onClick="{{ showLossInTable }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;align-self:flex-start;">{{ lossMoreLabel }}</button>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ noLoss }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:12px;padding:18px;border-radius:20px;background:var(--color-accent-2-100);color:var(--color-accent-2-800);">
+            <span style="width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-2-700);color:var(--color-neutral-100);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+            <span style="font-weight:500;">Every delivered unit in this view made money.</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:16px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);min-width:0;">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
+      <div>
+        <h3 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:22px;margin:0;">Reconciliation</h3>
+        <div style="font-size:13px;color:var(--color-neutral-700);">{{ viewLabel }} · {{ legCount }} order-item legs</div>
+      </div>
+      <div class="seg" style="max-width:100%;overflow-x:auto;background:var(--color-bg);">
+        <sc-for list="{{ subTabs }}" as="t" hint-placeholder-count="3">
+          <label class="seg-opt" style="white-space:nowrap;font-weight:500;"><input type="radio" name="{{ t.name }}" checked="{{ t.on }}" onChange="{{ t.go }}">{{ t.label }}</label>
+        </sc-for>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <div style="position:relative;flex:1 1 240px;max-width:420px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:14px;top:10px;color:var(--color-neutral-600);pointer-events:none;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        <input class="input" placeholder="Filter SKU, order, product..." value="{{ search }}" onChange="{{ onSearch }}" style="padding-left:38px;background:var(--color-bg);">
+      </div>
+      <sc-if value="{{ isItemTab }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <sc-for list="{{ chips }}" as="c" hint-placeholder-count="5">
+            <button onClick="{{ c.go }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }};font:inherit;font-size:13px;font-weight:500;cursor:pointer;">{{ c.label }}<span style="font-weight:500;opacity:0.7;">{{ c.count }}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+
+    <div style="overflow-x:auto;margin:0 -6px;padding:0 6px;">
+      <sc-if value="{{ isSkuTab }}" hint-placeholder-val="{{ true }}">
+        <div style="min-width:1100px;">
+          <div style="display:grid;grid-template-columns:minmax(200px,2fr) 150px 108px repeat(4,minmax(88px,1fr)) minmax(100px,1fr) 90px 70px;gap:12px;padding:0 12px 10px;border-bottom:1px solid var(--color-divider);font-size:12px;font-weight:500;color:var(--color-neutral-700);">
+            <span>Seller SKU</span><span>Units</span><span style="text-align:right;">Unit Cost+Pkg</span><span style="text-align:right;">Revenue</span><span style="text-align:right;">Payout</span><span style="text-align:right;">Item Cost</span><span style="text-align:right;">Pkg Cost</span><span style="text-align:right;">Net Profit</span><span style="text-align:right;">Profit/Unit</span><span style="text-align:right;">Margin</span>
+          </div>
+          <sc-for list="{{ skuRows }}" as="r" hint-placeholder-count="8">
+            <div style="display:grid;grid-template-columns:minmax(200px,2fr) 150px 108px repeat(4,minmax(88px,1fr)) minmax(100px,1fr) 90px 70px;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);border-radius:12px;" style-hover="background:color-mix(in srgb, var(--color-text) 4%, transparent);">
+              <div style="min-width:0;">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:500;">{{ r.sku }}</div>
+                <div style="font-size:12px;color:var(--color-neutral-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.name }} · {{ r.variation }}</div>
+              </div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <span style="padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--color-accent-2-100);color:var(--color-accent-2-800);">{{ r.d }}</span>
+                <sc-if value="{{ r.hasR }}" hint-placeholder-val="{{ false }}"><span style="padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:oklch(0.95 0.035 27);color:oklch(0.48 0.16 27);">-R{{ r.rt }}</span></sc-if>
+                <sc-if value="{{ r.hasC }}" hint-placeholder-val="{{ false }}"><span style="padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--color-neutral-200);color:var(--color-neutral-800);">C{{ r.cn }}</span></sc-if>
+              </div>
+              <div style="text-align:right;font-size:13px;color:{{ r.unitColor }};">{{ r.unit }}</div>
+              <div style="text-align:right;">{{ r.rev }}</div>
+              <div style="text-align:right;">{{ r.pay }}</div>
+              <div style="text-align:right;color:var(--color-neutral-700);">{{ r.ic }}</div>
+              <div style="text-align:right;color:var(--color-neutral-700);">{{ r.pc }}</div>
+              <div style="text-align:right;font-weight:600;color:{{ r.color }};">{{ r.profit }}</div>
+              <div style="text-align:right;color:{{ r.color }};">{{ r.perUnit }}</div>
+              <div style="text-align:right;font-size:13px;font-weight:500;color:{{ r.color }};">{{ r.margin }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isItemTab }}" hint-placeholder-val="{{ false }}">
+        <div style="min-width:1040px;">
+          <div style="display:grid;grid-template-columns:24px minmax(170px,1.2fr) minmax(220px,2fr) 140px 90px 100px 100px 100px;gap:12px;padding:0 12px 10px;border-bottom:1px solid var(--color-divider);font-size:12px;font-weight:500;color:var(--color-neutral-700);">
+            <span></span><span>Line ID / Order</span><span>Product</span><span>Status</span><span style="text-align:right;">Price</span><span style="text-align:right;">Payout</span><span style="text-align:right;">Cost+Pkg</span><span style="text-align:right;">Net Profit</span>
+          </div>
+          <sc-for list="{{ itemRows }}" as="r" hint-placeholder-count="8">
+            <div style="border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);">
+              <div onClick="{{ r.toggle }}" style="display:grid;grid-template-columns:24px minmax(170px,1.2fr) minmax(220px,2fr) 140px 90px 100px 100px 100px;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;border-radius:12px;" style-hover="background:color-mix(in srgb, var(--color-text) 4%, transparent);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--color-neutral-600);transform:rotate({{ r.rot }});transition:transform 0.15s;"><path d="m9 18 6-6-6-6"></path></svg>
+                <div style="min-width:0;font-family:'JetBrains Mono',monospace;font-size:12px;">
+                  <div style="font-weight:500;">{{ r.lineId }}</div>
+                  <div style="color:var(--color-neutral-700);">#{{ r.orderNo }} · {{ r.week }}</div>
+                </div>
+                <div style="min-width:0;">
+                  <div style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;">{{ r.sku }}</div>
+                  <div style="font-size:12.5px;color:var(--color-neutral-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.name }} · {{ r.variation }}</div>
+                </div>
+                <span style="justify-self:start;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:{{ r.badgeBg }};color:{{ r.badgeFg }};">{{ r.badge }}</span>
+                <div style="text-align:right;">{{ r.price }}</div>
+                <div style="text-align:right;font-weight:500;color:{{ r.payColor }};">{{ r.payout }}</div>
+                <div style="text-align:right;color:var(--color-neutral-700);">{{ r.cost }}</div>
+                <div style="text-align:right;font-weight:600;color:{{ r.color }};">{{ r.profit }}</div>
+              </div>
+              <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+                <div style="margin:0 12px 12px 48px;padding:14px 16px;border-radius:20px;background:var(--color-bg);display:flex;flex-direction:column;gap:10px;">
+                  <div style="font-size:12px;font-weight:500;color:var(--color-neutral-700);">Raw Daraz ledger · Statement #{{ r.stmtNo }} · {{ r.feeCount }} entries</div>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 24px;">
+                    <sc-for list="{{ r.feeList }}" as="f" hint-placeholder-count="6">
+                      <div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--color-divider);font-size:13px;"><span style="color:var(--color-neutral-800);">{{ f.name }}</span><span style="font-weight:500;color:{{ f.color }};">{{ f.amt }}</span></div>
+                    </sc-for>
+                  </div>
+                  <div style="font-size:12.5px;color:var(--color-neutral-800);">{{ r.costNote }}</div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isOrderTab }}" hint-placeholder-val="{{ false }}">
+        <div style="min-width:1000px;">
+          <div style="display:grid;grid-template-columns:24px minmax(170px,1.2fr) 70px minmax(220px,1.8fr) 100px 100px 100px 100px;gap:12px;padding:0 12px 10px;border-bottom:1px solid var(--color-divider);font-size:12px;font-weight:500;color:var(--color-neutral-700);">
+            <span></span><span>Order</span><span>Items</span><span>Legs</span><span style="text-align:right;">Revenue</span><span style="text-align:right;">Payout</span><span style="text-align:right;">Cost+Pkg</span><span style="text-align:right;">Net Profit</span>
+          </div>
+          <sc-for list="{{ orderRows }}" as="o" hint-placeholder-count="8">
+            <div style="border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);">
+              <div onClick="{{ o.toggle }}" style="display:grid;grid-template-columns:24px minmax(170px,1.2fr) 70px minmax(220px,1.8fr) 100px 100px 100px 100px;gap:12px;align-items:center;padding:10px 12px;cursor:pointer;border-radius:12px;" style-hover="background:color-mix(in srgb, var(--color-text) 4%, transparent);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="color:var(--color-neutral-600);transform:rotate({{ o.rot }});transition:transform 0.15s;"><path d="m9 18 6-6-6-6"></path></svg>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:12px;"><div style="font-weight:500;">#{{ o.orderNo }}</div><div style="color:var(--color-neutral-700);">{{ o.weeks }}</div></div>
+                <div style="font-weight:600;">{{ o.count }}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                  <sc-for list="{{ o.badges }}" as="b" hint-placeholder-count="1">
+                    <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:{{ b.bg }};color:{{ b.fg }};">{{ b.label }}</span>
+                  </sc-for>
+                </div>
+                <div style="text-align:right;">{{ o.rev }}</div>
+                <div style="text-align:right;font-weight:500;">{{ o.payout }}</div>
+                <div style="text-align:right;color:var(--color-neutral-700);">{{ o.cost }}</div>
+                <div style="text-align:right;font-weight:600;color:{{ o.color }};">{{ o.profit }}</div>
+              </div>
+              <sc-if value="{{ o.open }}" hint-placeholder-val="{{ false }}">
+                <div style="margin:0 12px 12px 48px;padding:6px 14px;border-radius:20px;background:var(--color-bg);display:flex;flex-direction:column;">
+                  <sc-for list="{{ o.children }}" as="c" hint-placeholder-count="2">
+                    <div style="display:grid;grid-template-columns:minmax(150px,1fr) minmax(200px,1.6fr) 140px 100px 100px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--color-divider);font-size:13px;">
+                      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;">{{ c.lineId }}</span>
+                      <span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><span style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;">{{ c.sku }}</span> · {{ c.name }}</span>
+                      <span style="justify-self:start;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;background:{{ c.badgeBg }};color:{{ c.badgeFg }};">{{ c.badge }}</span>
+                      <span style="text-align:right;">{{ c.payout }}</span>
+                      <span style="text-align:right;font-weight:600;color:{{ c.color }};">{{ c.profit }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:28px;text-align:center;color:var(--color-neutral-700);">No rows match this filter.</div>
+    </sc-if>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--color-neutral-700);">
+      <span>{{ pageLabel }}</span>
+      <sc-if value="{{ canPage }}" hint-placeholder-val="{{ true }}">
+        <button class="btn btn-secondary" onClick="{{ togglePage }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">{{ pageCta }}</button>
+      </sc-if>
+    </div>
+  </section>
+</sc-if>
+
+<sc-if value="{{ showCatalog }}" hint-placeholder-val="{{ false }}">
+  <section style="display:flex;flex-direction:column;gap:18px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+    <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;">
+      <div>
+        <h2 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:30px;margin:0 0 4px;">Product Catalog</h2>
+        <div style="font-size:14px;color:var(--color-neutral-700);">{{ catalogSub }}</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button class="btn btn-secondary" onClick="{{ sampleCsv }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path></svg>Sample Template CSV</button>
+        <button class="btn btn-secondary" onClick="{{ exportCatalog }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>Export Catalog CSV</button>
+        <button class="btn btn-primary" onClick="{{ toggleAdd }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Add SKU</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;">
+      <button onClick="{{ uploadCatalog }}" style="flex:1 1 320px;display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:24px;border:2px dashed var(--color-neutral-400);background:var(--color-bg);cursor:pointer;font:inherit;color:var(--color-text);text-align:left;" style-hover="border-color:var(--color-accent);background:var(--color-accent-100);">
+        <span style="width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--color-accent-100);color:var(--color-accent-700);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg></span>
+        <span style="display:flex;flex-direction:column;min-width:0;">
+          <span style="font-weight:600;">Upload Product Sheet</span>
+          <span style="font-size:12.5px;color:var(--color-neutral-700);">.xlsx, .xls or .csv · Seller SKU, Cost Price, Packaging Cost</span>
+        </span>
+      </button>
+      <div style="flex:0 1 300px;display:flex;flex-direction:column;gap:8px;justify-content:center;padding:12px 18px;border-radius:24px;background:var(--color-surface);">
+        <div style="font-size:12px;font-weight:500;color:var(--color-neutral-700);">Import mode</div>
+        <div class="seg" style="align-self:flex-start;background:var(--color-neutral-100);">
+          <label class="seg-opt" style="font-weight:500;"><input type="radio" name="{{ modeName }}" checked="{{ isMerge }}" onChange="{{ setMerge }}">Merge</label>
+          <label class="seg-opt" style="font-weight:500;"><input type="radio" name="{{ modeName }}" checked="{{ isReplace }}" onChange="{{ setReplace }}">Replace</label>
+        </div>
+        <div style="font-size:12px;color:var(--color-neutral-800);">{{ modeHint }}</div>
+      </div>
+    </div>
+    <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:24px;background:var(--color-bg);border:1px dashed var(--color-neutral-400);">
+        <div style="font-weight:600;">New SKU</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+          <sc-for list="{{ addFields }}" as="f" hint-placeholder-count="7">
+            <div class="field"><label>{{ f.label }}</label><input class="input" type="{{ f.type }}" placeholder="{{ f.ph }}" value="{{ f.value }}" onChange="{{ f.onChange }}" style="background:var(--color-neutral-100);"></div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-secondary" onClick="{{ toggleAdd }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">Cancel</button>
+          <button class="btn btn-primary" onClick="{{ saveNewSku }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">Save SKU</button>
+        </div>
+      </div>
+    </sc-if>
+  </section>
+
+  <section style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;">
+    <div style="flex:1 1 340px;display:flex;flex-direction:column;gap:12px;padding:18px 20px;border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+      <div style="font-size:13px;font-weight:500;color:var(--color-neutral-700);">Bulk packaging fill</div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;">
+        <span>Fill Rs</span>
+        <input class="input" type="number" value="{{ bulkPkg }}" onChange="{{ onBulkPkg }}" style="width:84px;min-height:34px;text-align:center;font-weight:600;background:var(--color-bg);">
+        <span>on <b>{{ missingPkgCount }}</b> SKUs missing packaging</span>
+      </div>
+      <button class="btn btn-primary" onClick="{{ applyBulk }}" disabled="{{ bulkDisabled }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;align-self:flex-start;">Apply to {{ missingPkgCount }} SKUs</button>
+    </div>
+    <div style="flex:2 1 440px;display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:var(--radius-lg);background:{{ warnBox.bg }};border:1px solid {{ warnBox.bd }};">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:10px;align-items:center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" style="color:{{ warnBox.fg }};flex:none;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+          <span style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;font-size:17px;color:{{ warnBox.title }};">{{ warnTitle }}</span>
+        </div>
+        <button onClick="{{ toggleWarnOnly }}" role="switch" style="display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;border:1px solid var(--color-divider);background:var(--color-neutral-100);cursor:pointer;font:inherit;font-size:13px;font-weight:500;color:var(--color-text);">
+          <span style="position:relative;width:34px;height:20px;flex:none;border-radius:999px;background:{{ warnToggle.track }};"><span style="position:absolute;top:2px;left:{{ warnToggle.knob }};width:16px;height:16px;border-radius:50%;background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);transition:left 0.15s;"></span></span>
+          Warnings Only
+        </button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <sc-for list="{{ warnLines }}" as="w" hint-placeholder-count="3">
+          <div style="display:flex;gap:8px;font-size:13px;color:oklch(0.36 0.07 60);"><span style="width:6px;height:6px;flex:none;border-radius:50%;margin-top:8px;background:oklch(0.6 0.12 70);"></span><span style="text-wrap:pretty;">{{ w }}</span></div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:10px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+    <div style="overflow-x:auto;margin:0 -6px;padding:0 6px;">
+      <div style="min-width:1120px;">
+        <div style="display:grid;grid-template-columns:minmax(170px,1.3fr) 120px minmax(200px,2fr) 120px 104px 104px 104px 36px 36px;gap:8px;padding:0 6px 10px;border-bottom:1px solid var(--color-divider);font-size:12px;font-weight:500;color:var(--color-neutral-700);">
+          <span style="padding-left:10px;">Seller SKU</span><span style="padding-left:10px;">Shop SKU</span><span style="padding-left:10px;">Product Name</span><span style="padding-left:10px;">Variation</span><span style="text-align:right;padding-right:10px;">Cost Price</span><span style="text-align:right;padding-right:10px;">Packaging</span><span style="text-align:right;padding-right:10px;">List Price</span><span></span><span></span>
+        </div>
+        <sc-for list="{{ catRows }}" as="c" hint-placeholder-count="10">
+          <div style="display:grid;grid-template-columns:minmax(170px,1.3fr) 120px minmax(200px,2fr) 120px 104px 104px 104px 36px 36px;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);border-radius:14px;background:{{ c.rowBg }};">
+            <input value="{{ c.sku }}" onChange="{{ c.onSku }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid transparent;background:transparent;font:inherit;font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:500;color:inherit;" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <input value="{{ c.shop }}" onChange="{{ c.onShop }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid transparent;background:transparent;font:inherit;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--color-neutral-700);" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <input value="{{ c.name }}" onChange="{{ c.onName }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid transparent;background:transparent;font:inherit;color:inherit;" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <input value="{{ c.variation }}" onChange="{{ c.onVar }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid transparent;background:transparent;font:inherit;font-size:13px;color:var(--color-neutral-800);" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <input type="number" placeholder="—" value="{{ c.cost }}" onChange="{{ c.onCost }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid {{ c.costBd }};background:{{ c.costBg }};font:inherit;font-weight:500;text-align:right;color:inherit;" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <input type="number" placeholder="—" value="{{ c.pkg }}" onChange="{{ c.onPkg }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid {{ c.pkgBd }};background:{{ c.pkgBg }};font:inherit;text-align:right;color:inherit;" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <input type="number" value="{{ c.list }}" onChange="{{ c.onList }}" style="width:100%;padding:6px 10px;border-radius:999px;border:1px solid transparent;background:transparent;font:inherit;text-align:right;color:var(--color-neutral-800);" style-hover="border-color:var(--color-divider);" style-focus="border-color:var(--color-accent);background:var(--color-neutral-100);outline:none;">
+            <span title="{{ c.warnText }}" style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:{{ c.flagBg }};color:{{ c.flagFg }};">
+              <sc-if value="{{ c.hasWarn }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+              <sc-if value="{{ c.ok }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+            </span>
+            <button onClick="{{ c.remove }}" title="Delete SKU" style="width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--color-neutral-600);display:grid;place-items:center;cursor:pointer;" style-hover="background:oklch(0.95 0.035 27);color:oklch(0.5 0.16 27);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg></button>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ catEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:28px;text-align:center;color:var(--color-neutral-700);">{{ catEmptyLabel }}</div>
+    </sc-if>
+  </section>
+</sc-if>
+
+<sc-if value="{{ showReturns }}" hint-placeholder-val="{{ false }}">
+  <section style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;">
+    <div style="max-width:620px;">
+      <h2 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:30px;margin:0 0 4px;">Returns &amp; Penalties</h2>
+      <div style="font-size:14px;color:var(--color-neutral-700);text-wrap:pretty;">Each return leg is matched back to the statement where it was delivered, so you see the full round trip.</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <sc-for list="{{ retStats }}" as="s" hint-placeholder-count="3">
+        <div style="display:flex;flex-direction:column;padding:10px 16px;border-radius:22px;background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);min-width:130px;">
+          <span style="font-size:12px;font-weight:500;color:var(--color-neutral-700);">{{ s.label }}</span>
+          <span style="font-size:18px;font-weight:600;color:{{ s.color }};">{{ s.value }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h3 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:22px;margin:0;">Customer Returns &amp; Inventory Recovery</h3>
+      <span class="tag tag-neutral" style="font-weight:600;">{{ returnCount }}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:16px;">
+      <sc-for list="{{ returnCards }}" as="c" hint-placeholder-count="4">
+        <article style="display:flex;flex-direction:column;gap:14px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);min-width:0;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;font-weight:500;margin-right:4px;">Order #{{ c.orderNo }}</span>
+            <span class="tag tag-neutral" style="font-weight:500;">Stmt #{{ c.stmtNo }} · {{ c.week }}</span>
+            <button onClick="{{ c.goMatch }}" class="tag tag-accent-2" style="border:0;gap:5px;font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;" style-hover="background:var(--color-accent-2-200);">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              Matched Delivery in #{{ c.matchNo }} · {{ c.matchWeek }}
+            </button>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;align-items:flex-start;">
+            <div style="min-width:0;">
+              <div style="font-size:16px;font-weight:600;">{{ c.name }} <span style="font-weight:500;color:var(--color-neutral-700);">· {{ c.variation }}</span></div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--color-neutral-700);">{{ c.sku }} · Line {{ c.lineId }}</div>
+            </div>
+            <span class="tag tag-accent" style="font-weight:500;">{{ c.reason }}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;">
+            <div style="padding:10px 12px;border-radius:18px;background:var(--color-bg);"><div style="font-size:11px;color:var(--color-neutral-700);">Return Payout</div><div style="font-size:15px;font-weight:600;color:oklch(0.5 0.16 27);">{{ c.retPayout }}</div></div>
+            <div style="padding:10px 12px;border-radius:18px;background:var(--color-bg);"><div style="font-size:11px;color:var(--color-neutral-700);">Item + Sunk Pkg</div><div style="font-size:15px;font-weight:600;">{{ c.costLine }}</div></div>
+            <div style="padding:10px 12px;border-radius:18px;background:var(--color-bg);"><div style="font-size:11px;color:var(--color-neutral-700);">This Statement</div><div style="font-size:15px;font-weight:600;color:{{ c.impactColor }};">{{ c.impact }}</div></div>
+            <div style="padding:10px 12px;border-radius:18px;background:{{ c.rtBg }};"><div style="font-size:11px;color:var(--color-neutral-700);">Full Round-Trip Net</div><div style="font-size:15px;font-weight:600;color:{{ c.rtColor }};">{{ c.roundTrip }}</div></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;">
+            <div class="seg" style="flex:1 1 100%;border-radius:22px;background:var(--color-bg);">
+              <label class="seg-opt" style="flex:1 1 0;justify-content:center;text-align:center;font-weight:500;"><input type="radio" name="{{ c.radioName }}" checked="{{ c.isDamaged }}" onChange="{{ c.setDamaged }}">Damaged / Lost (Rs 0 credit)</label>
+              <label class="seg-opt" style="flex:1 1 0;justify-content:center;text-align:center;font-weight:500;"><input type="radio" name="{{ c.radioName }}" checked="{{ c.isResell }}" onChange="{{ c.setResell }}">{{ c.resellLabel }}</label>
+            </div>
+            <label style="flex:0 1 170px;display:flex;flex-direction:column;gap:4px;">
+              <span style="font-size:11.5px;color:var(--color-neutral-700);">Claim Recovered (PKR)</span>
+              <input class="input" type="number" placeholder="0" value="{{ c.claim }}" onChange="{{ c.onClaim }}" style="background:var(--color-bg);">
+            </label>
+            <label style="flex:1 1 200px;display:flex;flex-direction:column;gap:4px;">
+              <span style="font-size:11.5px;color:var(--color-neutral-700);">Notes</span>
+              <input class="input" placeholder="e.g. Seal broken, re-listed as open box" value="{{ c.notes }}" onChange="{{ c.onNotes }}" style="background:var(--color-bg);">
+            </label>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+    <sc-if value="{{ noReturns }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:28px;border-radius:var(--radius-lg);background:var(--color-neutral-100);text-align:center;color:var(--color-neutral-700);">No customer returns in the loaded statements.</div>
+    </sc-if>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px;padding:{{ cardPad }};border-radius:var(--radius-lg);background:var(--color-neutral-100);box-shadow:0 0 0 1px color-mix(in srgb, var(--color-text) 6%, transparent), 0 1px 2px color-mix(in srgb, var(--color-text) 5%, transparent);">
+    <div style="display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;">
+      <div>
+        <h3 style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.03em;font-size:22px;margin:0;">Cancellation &amp; Penalty-Only Legs</h3>
+        <div style="font-size:13px;color:var(--color-neutral-700);">Orders with Rs 0 revenue. No stock cost is charged; only penalties affect profit.</div>
+      </div>
+      <span style="padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:oklch(0.95 0.035 27);color:oklch(0.48 0.16 27);">{{ penaltyTotal }} in penalties</span>
+    </div>
+    <div style="overflow-x:auto;margin:0 -6px;padding:0 6px;">
+      <div style="min-width:900px;">
+        <div style="display:grid;grid-template-columns:minmax(170px,1.1fr) minmax(200px,1.8fr) 110px minmax(200px,1.6fr) 100px 100px;gap:12px;padding:0 12px 10px;border-bottom:1px solid var(--color-divider);font-size:12px;font-weight:500;color:var(--color-neutral-700);">
+          <span>Order / Line</span><span>Product</span><span>Statement</span><span>Ledger Entry</span><span style="text-align:right;">Penalty</span><span style="text-align:right;">Net Impact</span>
+        </div>
+        <sc-for list="{{ cancelRows }}" as="r" hint-placeholder-count="5">
+          <div style="display:grid;grid-template-columns:minmax(170px,1.1fr) minmax(200px,1.8fr) 110px minmax(200px,1.6fr) 100px 100px;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid color-mix(in srgb, var(--color-text) 7%, transparent);">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:12px;"><div style="font-weight:500;">#{{ r.orderNo }}</div><div style="color:var(--color-neutral-700);">{{ r.lineId }}</div></div>
+            <div style="min-width:0;"><div style="font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;">{{ r.sku }}</div><div style="font-size:12.5px;color:var(--color-neutral-700);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ r.name }}</div></div>
+            <div style="font-size:13px;">{{ r.week }}</div>
+            <div style="font-size:13px;color:var(--color-neutral-800);">{{ r.reason }}</div>
+            <div style="text-align:right;font-weight:500;color:{{ r.color }};">{{ r.penalty }}</div>
+            <div style="text-align:right;font-weight:600;color:{{ r.color }};">{{ r.impact }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+</sc-if>
+</main>
+
+<sc-if value="{{ modalOpen }}" hint-placeholder-val="{{ false }}">
+  <div class="dialog-backdrop" onClick="{{ closeModal }}" style="z-index:50;place-items:start center;padding-top:72px;overflow-y:auto;">
+    <div class="dialog" onClick="{{ stop }}" style="width:min(480px,100%);gap:18px;padding:26px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <div class="dialog-title" style="font-family:var(--font-body);font-weight:600;letter-spacing:-0.02em;">Storage &amp; Cloud Sync</div>
+          <div style="font-size:13px;color:var(--color-neutral-800);text-wrap:pretty;">Your catalog and statements live in this browser until you sign in.</div>
+        </div>
+        <button class="btn btn-secondary btn-icon" onClick="{{ closeModal }}" title="Close" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:var(--color-neutral-100);">
+        <span style="width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:{{ storage.iconBg }};color:{{ storage.iconFg }};"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path></svg></span>
+        <div style="min-width:0;"><div style="font-weight:600;">{{ storage.label }}</div><div style="font-size:12.5px;color:var(--color-neutral-700);">{{ storage.sub }}</div></div>
+      </div>
+      <sc-if value="{{ isLocal }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="seg" style="display:flex;background:var(--color-neutral-100);">
+            <label class="seg-opt" style="flex:1;justify-content:center;font-weight:500;"><input type="radio" name="{{ authName }}" checked="{{ isSignIn }}" onChange="{{ setSignIn }}">Sign In</label>
+            <label class="seg-opt" style="flex:1;justify-content:center;font-weight:500;"><input type="radio" name="{{ authName }}" checked="{{ isSignUp }}" onChange="{{ setSignUp }}">Sign Up</label>
+          </div>
+          <div class="field"><label>Email</label><input class="input" type="email" placeholder="you@yourstore.pk" value="{{ email }}" onChange="{{ onEmail }}" style="background:var(--color-neutral-100);"></div>
+          <div class="field"><label>Password</label><input class="input" type="password" placeholder="••••••••" value="{{ pw }}" onChange="{{ onPw }}" style="background:var(--color-neutral-100);"></div>
+          <sc-if value="{{ isSignUp }}" hint-placeholder-val="{{ false }}">
+            <div class="field"><label>Confirm password</label><input class="input" type="password" placeholder="••••••••" value="{{ pw2 }}" onChange="{{ onPw2 }}" style="background:var(--color-neutral-100);"></div>
+          </sc-if>
+          <button class="btn btn-primary btn-block" onClick="{{ doAuth }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;min-height:42px;">{{ authCta }}</button>
+          <div style="font-size:12px;color:var(--color-neutral-700);text-align:center;">Secured by Supabase Auth. Local data stays put until you choose to sync.</div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isCloud }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <sc-if value="{{ needsSync }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:22px;background:var(--color-accent-2-100);">
+              <div style="flex:1 1 200px;min-width:0;">
+                <div style="font-weight:600;color:var(--color-accent-2-800);">Sync Local to Cloud</div>
+                <div style="font-size:12.5px;color:var(--color-accent-2-800);">{{ syncSub }}</div>
+              </div>
+              <button class="btn btn-primary" onClick="{{ doSync }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>Sync now</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ synced }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:22px;background:var(--color-accent-2-100);color:var(--color-accent-2-800);font-weight:500;font-size:13.5px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+              All local data synced to your account
+            </div>
+          </sc-if>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;">
+            <span>Signed in as <b>{{ cloudEmail }}</b></span>
+            <button class="btn btn-ghost" onClick="{{ signOut }}" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;">Sign out</button>
+          </div>
+        </div>
+      </sc-if>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding-top:16px;border-top:1px dashed var(--color-divider);">
+        <div style="flex:1 1 220px;min-width:0;">
+          <div style="font-weight:600;font-size:13.5px;">Clear Local Data</div>
+          <div style="font-size:12px;color:var(--color-neutral-700);">Removes statements, catalog and return notes from this browser.</div>
+        </div>
+        <button onClick="{{ clearLocal }}" class="btn" style="font-family:var(--font-body);font-weight:500;font-size:13.5px;letter-spacing:-0.005em;border:1px solid oklch(0.8 0.08 27);color:oklch(0.48 0.16 27);" style-hover="background:oklch(0.95 0.035 27);">Clear</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
+<div style="position:fixed;right:20px;bottom:20px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;max-width:calc(100% - 40px);">
+  <sc-for list="{{ toasts }}" as="t" hint-placeholder-count="0">
+    <div style="pointer-events:auto;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 10px;border-radius:999px;background:var(--color-neutral-900);color:var(--color-neutral-100);box-shadow:var(--shadow-lg);font-size:13.5px;max-width:440px;">
+      <span style="width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;background:{{ t.dot }};color:var(--color-neutral-900);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+      <span>{{ t.msg }}</span>
+    </div>
+  </sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;initialView&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;weekly&quot;,&quot;catalog&quot;,&quot;returns&quot;],&quot;default&quot;:&quot;weekly&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;startEmpty&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;startModal&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;signedIn&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;rowsPerPage&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:10,&quot;min&quot;:5,&quot;max&quot;:60,&quot;tsType&quot;:&quot;number&quot;}}">
+const POS='var(--color-accent-2-700)',POS_BG='var(--color-accent-2-100)',POS_BD='var(--color-accent-2-300)';
+const NEG='oklch(0.5 0.16 27)',NEG_BG='oklch(0.95 0.035 27)',NEG_BD='oklch(0.86 0.07 27)';
+const WARN='oklch(0.48 0.11 70)',WARN_BG='oklch(0.95 0.06 88)',WARN_BD='oklch(0.86 0.1 85)';
+const MUTED='var(--color-neutral-700)';
+
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+const STMTS=[
+ {id:'W44',no:'1182741',week:'W44',period:'27 Oct – 2 Nov',range:'27 Oct – 2 Nov 2026'},
+ {id:'W45',no:'1189306',week:'W45',period:'3 – 9 Nov',range:'3 – 9 Nov 2026'},
+ {id:'W46',no:'1195872',week:'W46',period:'10 – 16 Nov',range:'10 – 16 Nov 2026'},
+ {id:'W47',no:'1202419',week:'W47',period:'17 – 23 Nov',range:'17 – 23 Nov 2026'}];
+const SMAP={}; STMTS.forEach(s=>SMAP[s.id]=s);
+
+const CAT_ROWS=[
+ ['ANK-20W-PD-WHT','184227365','20W PD Fast Charger Type-C','White',620,35,1499,'acc'],
+ ['TWS-PRO5-BLK','184227402','Pro 5 Wireless Earbuds','Black',1450,45,3299,'elec'],
+ ['MAG-CASE-IP13','184228117','MagSafe Clear Case','iPhone 13',310,25,1199,'acc'],
+ ['MAG-CASE-IP14','184228118','MagSafe Clear Case','iPhone 14',311,25,1199,'acc'],
+ ['MAG-CASE-IP15','184228119','MagSafe Clear Case','iPhone 15',312,25,1199,'acc'],
+ ['CBL-TC-1M-BRD','184229540','Braided Type-C Cable 1m','Grey',180,20,599,'acc'],
+ ['PB-10K-SLIM','184230066','Slim Power Bank 10000mAh','Black',1850,50,3999,'elec'],
+ ['RING-LT-10IN','184231283','10" Ring Light with Tripod','Standard',1350,90,2899,'elec'],
+ ['SMW-T900-BLK','184231907','T900 Ultra Smart Watch','Black',2100,55,4499,'elec'],
+ ['CAR-MNT-MAG','184232450','Magnetic Car Phone Mount','Dashboard',390,30,1299,'acc'],
+ ['LED-STRIP-5M','184233018','RGB LED Strip Bluetooth','5m',720,40,1899,'home'],
+ ['CHOP-ELEC-2L','184233764','Electric Vegetable Chopper','2L',1650,80,3499,'home'],
+ ['MIST-HUM-USB','184234112','USB Mini Humidifier','White',540,'',1349,'home'],
+ ['SCR-GLS-A54','184234809','Tempered Glass (2 pc)','Galaxy A54',95,'',449,'acc'],
+ ['LNT-RLR-RFL','184235361','Lint Roller + 3 Refills','Standard',260,'',799,'home'],
+ ['KTCH-SCALE-10K','184236025','Digital Kitchen Scale 10kg','Standard','',35,1599,'home']];
+const UNCAT={'FAN-NECK-BLDLS':{name:'Bladeless Neck Fan',variation:'Mint',list:2199,cat:'home'},'HDMI-4K-2M':{name:'4K HDMI Cable',variation:'2m',list:899,cat:'acc'}};
+const RATE={acc:0.135,elec:0.095,home:0.115}, SHIP={acc:149,elec:159,home:199};
+const FSM=new Set(['TWS-PRO5-BLK','PB-10K-SLIM','SMW-T900-BLK','CHOP-ELEC-2L','CBL-TC-1M-BRD','SCR-GLS-A54']);
+const WEIGHTS=[['ANK-20W-PD-WHT',9],['TWS-PRO5-BLK',8],['MAG-CASE-IP13',3],['MAG-CASE-IP14',4],['MAG-CASE-IP15',5],['CBL-TC-1M-BRD',9],['PB-10K-SLIM',5],['RING-LT-10IN',3],['SMW-T900-BLK',5],['CAR-MNT-MAG',5],['LED-STRIP-5M',4],['CHOP-ELEC-2L',3],['MIST-HUM-USB',3],['SCR-GLS-A54',8],['LNT-RLR-RFL',2],['KTCH-SCALE-10K',2],['FAN-NECK-BLDLS',3],['HDMI-4K-2M',2]];
+const REASONS=['Changed mind','Damaged in transit','Wrong variation sent','Not as described','Failed delivery'];
+const freshCatalog=()=>CAT_ROWS.map(r=>({sku:r[0],shop:r[1],name:r[2],variation:r[3],cost:r[4],pkg:r[5],list:r[6]}));
+const skuInfo=sku=>{const c=CAT_ROWS.find(r=>r[0]===sku); return c?{name:c[2],variation:c[3],list:c[6],cat:c[7]}:UNCAT[sku];};
+
+function genData(){
+  const r=mulberry(20261127); const items=[], overhead=[];
+  const tot=WEIGHTS.reduce((a,w)=>a+w[1],0);
+  const pickSku=w=>{for(let g=0;g<50;g++){let x=r()*tot;for(const [s,wt] of WEIGHTS){x-=wt;if(x<=0){if(UNCAT[s]&&w<2)break;return s;}}}return 'ANK-20W-PD-WHT';};
+  let line=198340711250000, ord=183920457100000, queue=[], ri=0;
+  STMTS.forEach((s,w)=>{
+    const next=[];
+    queue.forEach(q=>{items.push({...q,id:q.lineId+'R',stmt:s.id,status:'return',matchStmt:q.stmt,reason:REASONS[(ri++)%REASONS.length],
+      fees:[['Reversal Item Price',-q.price,'rev'],['Reversal Commission',q.comm,'plat'],['Reversal Payment Fee',q.pay,'plat'],['Return Shipping Fee',-q.shipChg,'ship'],['Reversal Income Tax',q.it,'tax'],['Reversal Sales Tax',q.st,'tax']]});});
+    const n=22+w*3;
+    for(let o=0;o<n;o++){
+      ord+=1000+Math.floor(r()*90000);
+      const orderNo=String(ord);
+      const k=r()<0.8?1:(r()<0.8?2:3);
+      const canceled=r()<0.09;
+      for(let j=0;j<k;j++){
+        line+=100+Math.floor(r()*9000);
+        const forced=w===3?({3:'FAN-NECK-BLDLS',9:'HDMI-4K-2M',14:'FAN-NECK-BLDLS',5:'CBL-TC-1M-BRD',12:'SCR-GLS-A54',19:'CBL-TC-1M-BRD'})[o]:null;
+        const sku=(j===0&&forced)||pickSku(w), info=skuInfo(sku);
+        const forceLoss=w===3&&j===0&&[5,12,19].includes(o);
+        const disc=[0,0,0,0.05,0.1][Math.floor(r()*5)];
+        const p=Math.round(info.list*(1-disc)/10)*10-1;
+        const base={id:String(line),lineId:String(line),orderNo,stmt:s.id,sku,name:info.name,variation:info.variation,price:p};
+        if(canceled&&!forced){
+          const pen=r()<0.65?[50,100,150,200][Math.floor(r()*4)]:0;
+          items.push({...base,status:'cancel',fees:pen?[['Fulfilment Penalty Fee',-pen,'pen']]:[['Customer Cancellation',0,'pen']],reason:pen?'Fulfilment penalty · seller cancelled (out of stock)':'Customer cancelled before dispatch'});
+          continue;
+        }
+        const comm=Math.round(p*RATE[info.cat]), pay=Math.round(p*0.0215), fsm=FSM.has(sku)?Math.round(p*0.04):0;
+        const shipChg=SHIP[info.cat], shipPaid=(r()<0.4&&!forceLoss)?149:0, shipDisc=shipPaid&&r()<0.3?40:0;
+        let voucher=r()<0.28?(5+Math.floor(r()*11))*10:0; const coins=r()<0.16?10+Math.floor(r()*4)*10:0;
+        if(forceLoss)voucher=150;
+        const it=Math.round(p*0.01), st=Math.round(p*0.01);
+        const fees=[['Item Price Credit',p,'rev'],['Commission',-comm,'plat'],['Payment Fee',-pay,'plat'],['Handling Fee',-23,'plat']];
+        if(fsm)fees.push(['Free Shipping Max Fee',-fsm,'plat']);
+        if(shipPaid)fees.push(['Shipping Fee (Paid by Customer)',shipPaid,'ship']);
+        fees.push(['Shipping Fee (Charged by Daraz)',-shipChg,'ship']);
+        if(shipDisc)fees.push(['Shipping Fee Discount',-shipDisc,'ship']);
+        if(voucher)fees.push(['Seller Voucher',-voucher,'promo']);
+        if(coins)fees.push(['Daraz Coins Discount',-coins,'promo']);
+        fees.push(['Income Tax Withholding',-it,'tax'],['Sales Tax Withholding',-st,'tax']);
+        const willReturn=w<3&&r()<0.09&&!forced;
+        const item={...base,status:willReturn?'later':'sale',fees,comm,pay,it,st,shipChg};
+        items.push(item); if(willReturn)next.push(item);
+      }
+    }
+    queue=next;
+    const oh=[['Sponsored Discovery Top-up',-(w%2?5000:2500)],['Storage Fee',-(180+w*60)]];
+    if(w===1)oh.push(['Packaging Material (Daraz Store)',-1350]);
+    if(w===3)oh.push(['Seller Center Adjustment',-215]);
+    overhead.push({stmt:s.id,fees:oh});
+  });
+  return {items,overhead};
+}
+const DATA=genData();
+const STMT_PAY={}; STMTS.forEach(s=>{STMT_PAY[s.id]=DATA.items.filter(i=>i.stmt===s.id).reduce((a,i)=>a+i.fees.reduce((x,f)=>x+f[1],0),0)+DATA.overhead.filter(o=>o.stmt===s.id).reduce((a,o)=>a+o.fees.reduce((x,f)=>x+f[1],0),0);});
+
+const NF=new Intl.NumberFormat('en-US');
+const R=v=>Math.round(v);
+const n0=v=>NF.format(Math.abs(R(v)));
+const num=v=>(v===''||v==null||isNaN(+v))?0:+v;
+const blank=v=>v===''||v==null;
+const fN=v=>(R(v)<0?'−':'')+n0(v);
+const sN=v=>(R(v)>0?'+':R(v)<0?'−':'')+n0(v);
+const rs=v=>(R(v)<0?'−':'')+'Rs '+n0(v);
+const sRs=v=>(R(v)>0?'+':R(v)<0?'−':'')+'Rs '+n0(v);
+const pc=(a,b)=>b?((a/b*100).toFixed(1).replace('-','−')+'%'):'—';
+const tone=v=>R(v)>0?POS:R(v)<0?NEG:MUTED;
+const STATUS={sale:{label:'Sale',bg:POS_BG,fg:'var(--color-accent-2-800)'},later:{label:'Sale (Ret. Later)',bg:WARN_BG,fg:WARN},return:{label:'Return Leg',bg:NEG_BG,fg:NEG},cancel:{label:'Cancel / Penalty',bg:'var(--color-neutral-200)',fg:'var(--color-neutral-800)'}};
+const isDel=i=>i.status==='sale'||i.status==='later';
+const EMAIL='ayesha@gadgetbazaar.pk';
+
+class Component extends DCLogic {
+  uid='dps'+Math.random().toString(36).slice(2,8);
+  measure(el){const n=el.offsetWidth>0&&el.offsetWidth<1000;if(n!==this.state.narrow)this.setState({narrow:n});}
+  rootRef=el=>{
+    if(!el)return;
+    this._el=el;this.measure(el);
+    if(this.ro||!window.ResizeObserver)return;
+    this.ro=new ResizeObserver(es=>{const n=es[0].contentRect.width<1000;if(n!==this.state.narrow)this.setState({narrow:n});});
+    this.ro.observe(el);
+  };
+  state=this.initState(this.props||{});
+
+  initState(p){
+    const empty=!!p.startEmpty;
+    return {view:p.initialView||'weekly',loaded:!empty,catalog:empty?[]:freshCatalog(),removed:[],week:'W47',wht:false,ohOpen:false,tab:'sku',search:'',chip:'all',expanded:{},showAll:false,missingDraft:{},ret:{},
+      modal:!!p.startModal,authTab:'in',email:p.signedIn?EMAIL:'',pw:'',pw2:'',cloud:p.signedIn?EMAIL:null,synced:false,toasts:[],mode:'merge',addOpen:false,
+      draft:{sku:'',shop:'',name:'',variation:'',cost:'',pkg:'',list:''},warnOnly:false,bulkPkg:'40',narrow:false};
+  }
+  componentDidMount(){
+    const t=(tries)=>{const el=this._el||document.querySelector('[data-dps="'+this.uid+'"]');if(el){this.rootRef(el);this.measure(el);}if(tries>0)this._to=setTimeout(()=>t(tries-1),120);};t(5);
+  }
+  componentWillUnmount(){this.ro&&this.ro.disconnect();clearTimeout(this._to);}
+  componentDidUpdate(pp){
+    const p=this.props||{};
+    if(pp&&['initialView','startEmpty','startModal','signedIn'].some(k=>pp[k]!==p[k]))this.setState({...this.initState(p),narrow:this.state.narrow});
+  }
+  toast(msg,tone){
+    const id=Date.now()+Math.random();
+    this.setState(s=>({toasts:[...s.toasts,{id,msg,tone:tone||'ok'}].slice(-4)}));
+    setTimeout(()=>this.setState(s=>({toasts:s.toasts.filter(t=>t.id!==id)})),4200);
+  }
+  retOf(id){return this.state.ret[id]||{mode:(parseInt(id.slice(-4,-1),10)%3===0)?'damaged':'resell',claim:'',notes:''};}
+  setRet(id,patch){this.setState(s=>({ret:{...s.ret,[id]:{...this.retOf(id),...patch}}}));}
+  setCat(idx,field,val){this.setState(s=>{const c=s.catalog.slice();c[idx]={...c[idx],[field]:val};return {catalog:c};});}
+
+  renderVals(){
+    const s=this.state,P=this.props||{},per=P.rowsPerPage||10;
+    const catMap={}; s.catalog.forEach(c=>{if(c.sku)catMap[String(c.sku).trim()]=c;});
+    const active=s.loaded?STMTS.filter(x=>!s.removed.includes(x.id)):[];
+    const aIds=new Set(active.map(x=>x.id));
+    const week=(s.week!=='all'&&aIds.has(s.week))?s.week:'all';
+    const inView=id=>aIds.has(id)&&(week==='all'||week===id);
+    const enrich=it=>{
+      const c=catMap[it.sku],cost=c?num(c.cost):0,pkg=c?num(c.pkg):0;
+      const payout=it.fees.reduce((a,f)=>a+f[1],0);
+      let cogs=0,pk=0,credit=0,claim=0;
+      if(isDel(it)){cogs=cost;pk=pkg;}
+      if(it.status==='return'){const rr=this.retOf(it.id);credit=rr.mode==='resell'?cost:0;claim=num(rr.claim);}
+      const revenue=it.fees.filter(f=>f[2]==='rev').reduce((a,f)=>a+f[1],0);
+      return {...it,cost,pkg,payout,cogs,pk,credit,claim,revenue,profit:payout-cogs-pk+credit+claim,inCat:!!c};
+    };
+    const all=DATA.items.filter(i=>aIds.has(i.stmt)).map(enrich);
+    const items=all.filter(i=>inView(i.stmt));
+    const ohList=DATA.overhead.filter(o=>inView(o.stmt));
+    const sumF=pred=>items.reduce((a,i)=>a+i.fees.reduce((x,f)=>x+(pred(f)?f[1]:0),0),0);
+    const cat=c=>sumF(f=>f[2]===c);
+    const rev=cat('rev'),ship=cat('ship'),plat=cat('plat'),promo=cat('promo'),tax=cat('tax'),pen=cat('pen');
+    const ohG={}; ohList.forEach(o=>o.fees.forEach(f=>{ohG[f[0]]=(ohG[f[0]]||0)+f[1];}));
+    const ohTotal=Object.values(ohG).reduce((a,b)=>a+b,0);
+    const payout=rev+ship+plat+promo+tax+pen+ohTotal;
+    const sum=k=>items.reduce((a,i)=>a+i[k],0);
+    const itemCost=sum('cogs'),pkgCost=sum('pk'),credit=sum('credit'),claims=sum('claim');
+    const whtAmt=-sumF(f=>/Income Tax/.test(f[0]));
+    const profit=payout-itemCost-pkgCost+credit+claims+(s.wht?whtAmt:0);
+    const delivered=items.filter(isDel),returns=items.filter(i=>i.status==='return'),cancels=items.filter(i=>i.status==='cancel');
+    const orders=new Set(items.filter(i=>i.status!=='return').map(i=>i.orderNo)).size;
+    const viewLabel=week==='all'?`All ${active.length} weeks combined · ${active.length?active[0].period.split(' – ')[0]+' – '+active[active.length-1].range:''}`:`${SMAP[week].week} · ${SMAP[week].range} · Statement #${SMAP[week].no}`;
+
+    // catalog warnings
+    const seq=new Set();
+    for(let i=1;i<s.catalog.length;i++){const a=s.catalog[i-1].cost,b=s.catalog[i].cost;if(!blank(a)&&!blank(b)&&num(b)===num(a)+1){seq.add(i-1);seq.add(i);}}
+    const catWarn=s.catalog.map((c,i)=>{const w=[];if(blank(c.cost))w.push('Blank cost price');if(blank(c.pkg))w.push('Blank packaging cost');if(seq.has(i))w.push('Cost is part of a +1 sequence — possible Excel drag-fill');return w;});
+    const warnCount=catWarn.filter(w=>w.length).length;
+    const allIssues=all.filter(i=>i.status==='return'||i.status==='cancel').length;
+
+    const go=v=>()=>this.setState({view:v});
+    const tabTone={weekly:null,catalog:warnCount?'warn':null,returns:allIssues?'neg':null};
+    const tabs=[['weekly','Weekly Profit',active.length],['catalog','Product Catalog',s.catalog.length],['returns','Returns & Penalties',allIssues]].map(([id,label,count])=>{
+      const on=s.view===id,t=tabTone[id];
+      return {label,count,go:go(id),bg:on?'var(--color-neutral-100)':'transparent',fg:on?'var(--color-text)':MUTED,shadow:on?'var(--shadow-sm)':'none',
+        badgeBg:t==='warn'?WARN_BG:t==='neg'?NEG_BG:on?'var(--color-accent-100)':'var(--color-neutral-200)',badgeFg:t==='warn'?WARN:t==='neg'?NEG:on?'var(--color-accent-800)':'var(--color-neutral-800)'};
+    });
+
+    // missing catalog
+    const missG={}; delivered.filter(i=>!i.inCat).forEach(i=>{(missG[i.sku]=missG[i.sku]||{sku:i.sku,name:i.name+' · '+i.variation,units:0}).units++;});
+    const missingRows=Object.values(missG).map(m=>{
+      const d=s.missingDraft[m.sku]||{cost:'',pkg:''};
+      const upd=(f)=>e=>{const v=e.target.value;this.setState(st=>({missingDraft:{...st.missingDraft,[m.sku]:{...(st.missingDraft[m.sku]||{cost:'',pkg:''}),[f]:v}}}));};
+      return {...m,cost:d.cost,pkg:d.pkg,onCost:upd('cost'),onPkg:upd('pkg'),save:()=>{
+        if(blank(d.cost)){this.toast('Enter an item cost for '+m.sku+' first','warn');return;}
+        const info=skuInfo(m.sku);
+        this.setState(st=>({catalog:[...st.catalog,{sku:m.sku,shop:'',name:info.name,variation:info.variation,cost:d.cost,pkg:d.pkg,list:info.list}]}));
+        this.toast(m.sku+' added to catalog · profit recalculated');
+      }};
+    });
+
+    // waterfall
+    const wf=(label,sub,amt)=>({label,sub,amt:fN(amt),pct:pc(amt,rev),color:tone(amt)});
+    const wfRows=[wf('Product Revenue','Buyer paid',rev),wf('Net Shipping','Paid − Charged − Discount',ship),wf('Platform Fees','Commission, Payment, Handling, FSM',plat),
+      wf('Promo / Marketing','Vouchers, Coins',promo),wf('Taxes Withheld','Income WHT + Sales Tax',tax),wf('Fulfillment / Cancellation Penalties','& other fees',pen)];
+    wfRows[0].color='var(--color-text)';
+    const costRows=[wf('Less: Total Item Cost','COGS per delivered unit',-itemCost),wf('Less: Total Packaging Cost','Per delivered unit',-pkgCost)];
+    if(credit+claims>0)costRows.push(wf('Add: Resellable Return Credit & Claims','Inventory back on shelf + approved claims recovered',credit+claims));
+    costRows.push(s.wht?wf('Optional: Income Tax WHT (Filer Credit)','Adjustable against your annual return',whtAmt):{label:'Optional: Income Tax WHT (Filer Credit)',sub:'Off · toggle +WHT Credit to include',amt:'—',pct:'',color:MUTED});
+
+    const k={payout:rs(payout),payoutN:fN(payout),payoutPct:pc(payout,rev),rev:rs(rev),fees:rs(payout-rev),cogs:rs(itemCost+pkgCost-credit),item:rs(itemCost),pkg:rs(pkgCost),
+      hasCredit:credit>0,credit:'−'+rs(credit).replace('−',''),profit:rs(profit),profitN:sN(profit),margin:pc(profit,rev),
+      profitBg:profit>=0?POS_BG:NEG_BG,profitBd:profit>=0?POS_BD:NEG_BD,profitFg:profit>=0?'var(--color-accent-2-800)':NEG,
+      roi:pc(profit,itemCost+pkgCost),orders,delivered:delivered.length,returns:returns.length,cancels:cancels.length};
+    k.credit='+'+rs(credit);
+
+    // loss
+    const losses=delivered.filter(i=>i.profit<0).sort((a,b)=>a.profit-b.profit);
+    const lossRows=losses.slice(0,5).map(i=>({sku:i.sku,name:i.name,orderNo:i.orderNo,loss:rs(i.profit),sold:rs(i.price),payout:rs(i.payout),cost:rs(i.cogs+i.pk)}));
+
+    // search
+    const q=s.search.trim().toLowerCase();
+    const match=i=>!q||[i.sku,i.name,i.orderNo,i.lineId,i.variation].some(v=>String(v).toLowerCase().includes(q));
+    const fItems=items.filter(match);
+    const lim=s.showAll?Infinity:per;
+
+    let total=0,rowsSku=[],rowsItem=[],rowsOrder=[];
+    if(s.tab==='sku'){
+      const g={};
+      fItems.forEach(i=>{const o=g[i.sku]||(g[i.sku]={sku:i.sku,name:i.name,variation:i.variation,cost:i.cost,pkg:i.pkg,inCat:i.inCat,d:0,rt:0,cn:0,rev:0,pay:0,ic:0,pc:0,profit:0});
+        if(isDel(i))o.d++;else if(i.status==='return')o.rt++;else o.cn++;
+        o.rev+=i.revenue;o.pay+=i.payout;o.ic+=i.cogs;o.pc+=i.pk;o.profit+=i.profit;});
+      const arr=Object.values(g).sort((a,b)=>b.profit-a.profit); total=arr.length;
+      rowsSku=arr.slice(0,lim).map(o=>({...o,hasR:o.rt>0,hasC:o.cn>0,unit:o.inCat?`${n0(o.cost)} + ${n0(o.pkg)}`:'Missing',unitColor:o.inCat?'var(--color-neutral-800)':WARN,
+        rev:fN(o.rev),pay:fN(o.pay),ic:fN(-o.ic),pc:fN(-o.pc),profit:sN(o.profit),perUnit:o.d?sN(o.profit/o.d):'—',margin:pc(o.profit,o.rev),color:tone(o.profit)}));
+    }
+    const chipDefs=[['all','All',()=>true],['sales','Sales',isDel],['returns','Returns',i=>i.status==='return'],['canceled','Canceled',i=>i.status==='cancel'],['loss','Loss-Making',i=>i.profit<0]];
+    const chips=chipDefs.map(([id,label,fn])=>{const on=s.chip===id;return {label,count:fItems.filter(fn).length,go:()=>this.setState({chip:id,showAll:false}),
+      bg:on?'var(--color-text)':'transparent',fg:on?'var(--color-neutral-100)':'var(--color-text)',bd:on?'var(--color-text)':'var(--color-divider)'};});
+    const toggleEx=key=>()=>this.setState(st=>({expanded:{...st.expanded,[key]:!st.expanded[key]}}));
+    if(s.tab==='item'){
+      const fn=chipDefs.find(c=>c[0]===s.chip)[2];
+      const arr=fItems.filter(fn); total=arr.length;
+      rowsItem=arr.slice(0,lim).map(i=>{const st=STATUS[i.status],open=!!s.expanded[i.id];
+        return {lineId:i.lineId,orderNo:i.orderNo,week:SMAP[i.stmt].week,sku:i.sku,name:i.name,variation:i.variation,badge:st.label,badgeBg:st.bg,badgeFg:st.fg,
+          price:i.status==='return'?'('+n0(i.price)+')':n0(i.price),payout:fN(i.payout),payColor:tone(i.payout),cost:isDel(i)?fN(-(i.cogs+i.pk)):(i.credit?'+'+n0(i.credit)+' cr':'0'),
+          profit:sN(i.profit),color:tone(i.profit),open,rot:open?'90deg':'0deg',toggle:toggleEx(i.id),stmtNo:SMAP[i.stmt].no,feeCount:i.fees.length,
+          feeList:i.fees.map(f=>({name:f[0],amt:sN(f[1]),color:tone(f[1])})),
+          costNote:isDel(i)?`Your costs: item ${rs(-i.cogs)} · packaging ${rs(-i.pk)} → net ${sRs(i.profit)}`+(i.inCat?'':' (SKU missing from catalog)'):
+            i.status==='return'?`Return leg of a delivery in ${SMAP[i.matchStmt].week}. Inventory credit ${rs(i.credit)} · claim ${rs(i.claim)} → statement impact ${sRs(i.profit)}`:'Canceled: Rs 0 COGS. Only the penalty affects profit.'};});
+    }
+    if(s.tab==='order'){
+      const g={},ordKeys=[];
+      fItems.forEach(i=>{if(!g[i.orderNo]){g[i.orderNo]=[];ordKeys.push(i.orderNo);}g[i.orderNo].push(i);});
+      total=ordKeys.length;
+      rowsOrder=ordKeys.slice(0,lim).map(no=>{const arr=g[no],key='o'+no,open=!!s.expanded[key];
+        const pf=arr.reduce((a,i)=>a+i.profit,0);
+        const cnt={};arr.forEach(i=>cnt[i.status]=(cnt[i.status]||0)+1);
+        return {orderNo:no,weeks:[...new Set(arr.map(i=>SMAP[i.stmt].week))].join(' → '),count:arr.length,
+          badges:Object.keys(cnt).map(st=>({label:(cnt[st]>1?cnt[st]+'× ':'')+STATUS[st].label,bg:STATUS[st].bg,fg:STATUS[st].fg})),
+          rev:fN(arr.reduce((a,i)=>a+i.revenue,0)),payout:fN(arr.reduce((a,i)=>a+i.payout,0)),cost:fN(-arr.reduce((a,i)=>a+i.cogs+i.pk,0)),profit:sN(pf),color:tone(pf),
+          open,rot:open?'90deg':'0deg',toggle:toggleEx(key),
+          children:arr.map(i=>({lineId:i.lineId,sku:i.sku,name:i.name,badge:STATUS[i.status].label,badgeBg:STATUS[i.status].bg,badgeFg:STATUS[i.status].fg,payout:fN(i.payout),profit:sN(i.profit),color:tone(i.profit)}))};});
+    }
+    const shown=Math.min(total,lim);
+
+    // catalog view
+    const missingPkg=s.catalog.filter(c=>blank(c.pkg)).length;
+    const bc=s.catalog.filter(c=>blank(c.cost)).length;
+    const seqVals=[...seq].sort((a,b)=>a-b).map(i=>s.catalog[i]);
+    const warnLines=[];
+    if(bc)warnLines.push(`${bc} SKU${bc>1?'s':''} with a blank cost price — counted as Rs 0, which overstates profit.`);
+    if(missingPkg)warnLines.push(`${missingPkg} SKU${missingPkg>1?'s':''} missing packaging cost.`);
+    if(seqVals.length)warnLines.push(`${seqVals.length} SKUs rise by exactly Rs 1 per row (${seqVals.map(c=>c.sku).join(', ')}: ${seqVals.map(c=>'Rs '+c.cost).join(' → ')}). Looks like an Excel drag-fill.`);
+    if(!warnLines.length)warnLines.push('No blank costs or drag-fill patterns found.');
+    const warnBox=warnCount?{bg:WARN_BG,bd:WARN_BD,fg:WARN,title:'oklch(0.36 0.08 60)'}:{bg:POS_BG,bd:POS_BD,fg:POS,title:'var(--color-accent-2-800)'};
+    const catRowsAll=s.catalog.map((c,idx)=>{const w=catWarn[idx],cw=blank(c.cost)||seq.has(idx),pw=blank(c.pkg);
+      const on=f=>e=>this.setCat(idx,f,e.target.value);
+      return {sku:c.sku,shop:c.shop,name:c.name,variation:c.variation,cost:String(c.cost??''),pkg:String(c.pkg??''),list:String(c.list??''),
+        onSku:on('sku'),onShop:on('shop'),onName:on('name'),onVar:on('variation'),onCost:on('cost'),onPkg:on('pkg'),onList:on('list'),
+        costBg:cw?WARN_BG:'transparent',costBd:cw?WARN_BD:'transparent',pkgBg:pw?WARN_BG:'transparent',pkgBd:pw?WARN_BD:'transparent',
+        rowBg:'transparent',hasWarn:w.length>0,ok:!w.length,warnText:w.length?w.join(' · '):'Looks good',flagBg:w.length?WARN_BG:POS_BG,flagFg:w.length?WARN:POS,
+        remove:()=>{this.setState(st=>({catalog:st.catalog.filter((_,j)=>j!==idx)}));this.toast('Removed '+c.sku+' from catalog');},_w:w.length};});
+    const catRows=s.warnOnly?catRowsAll.filter(r=>r._w):catRowsAll;
+    const dr=s.draft;
+    const addFields=[['sku','Seller SKU','e.g. ANK-30W-GAN','text'],['shop','Shop SKU','Daraz shop SKU','text'],['name','Product Name','Product name','text'],['variation','Variation','e.g. Black','text'],['cost','Cost Price (Rs)','0','number'],['pkg','Packaging (Rs)','0','number'],['list','List Price (Rs)','0','number']]
+      .map(([f,label,ph,type])=>({label,ph,type,value:dr[f],onChange:e=>{const v=e.target.value;this.setState(st=>({draft:{...st.draft,[f]:v}}));}}));
+
+    // returns view
+    const retAll=all.filter(i=>i.status==='return');
+    const returnCards=retAll.map(i=>{
+      const sale=all.find(x=>x.lineId===i.lineId&&x.status==='later'), rr=this.retOf(i.id);
+      const salePay=sale?sale.payout:0, rt=salePay+i.payout-i.cost-i.pkg+i.credit+i.claim;
+      return {orderNo:i.orderNo,stmtNo:SMAP[i.stmt].no,week:SMAP[i.stmt].week,matchNo:SMAP[i.matchStmt].no,matchWeek:SMAP[i.matchStmt].week,name:i.name,variation:i.variation,sku:i.sku,lineId:i.lineId,reason:i.reason,
+        retPayout:rs(i.payout),costLine:`${rs(i.cost)} + ${rs(i.pkg)}`,impact:sRs(i.profit),impactColor:tone(i.profit),roundTrip:sRs(rt),rtColor:rt>=0?'var(--color-accent-2-800)':NEG,rtBg:rt>=0?POS_BG:NEG_BG,
+        radioName:this.uid+'-r-'+i.id,isDamaged:rr.mode==='damaged',isResell:rr.mode==='resell',resellLabel:`Resellable (+Rs ${n0(i.cost)} credit)`,
+        setDamaged:()=>this.setRet(i.id,{mode:'damaged'}),setResell:()=>this.setRet(i.id,{mode:'resell'}),
+        claim:rr.claim,notes:rr.notes,onClaim:e=>this.setRet(i.id,{claim:e.target.value}),onNotes:e=>this.setRet(i.id,{notes:e.target.value}),
+        goMatch:()=>this.setState({view:'weekly',week:i.matchStmt,tab:'item',chip:'all',search:i.lineId,expanded:{[i.lineId]:true}})};
+    });
+    const rtTotal=retAll.reduce((a,i)=>{const sale=all.find(x=>x.lineId===i.lineId&&x.status==='later');return a+(sale?sale.payout:0)+i.payout-i.cost-i.pkg+i.credit+i.claim;},0);
+    const recovered=retAll.reduce((a,i)=>a+i.credit+i.claim,0);
+    const canAll=all.filter(i=>i.status==='cancel');
+    const penTotal=canAll.reduce((a,i)=>a+i.payout,0);
+
+    const narrow=s.narrow;
+    const step2Ready=s.catalog.length>0;
+    return {
+      rootRef:this.rootRef,uid:this.uid,padX:narrow?'16px':'28px',cardPad:narrow?'18px 16px':'22px 24px',
+      tabsOrder:narrow?3:2,syncOrder:narrow?2:3,tabsFlex:narrow?'1 1 100%':'0 1 auto',syncFlex:narrow?'0 0 auto':'1 1 0',
+      tabs,isCloud:!!s.cloud,isLocal:!s.cloud,cloudEmail:s.cloud,openModal:()=>this.setState({modal:true}),
+
+      showOnboarding:!s.loaded&&s.view!=='catalog',showWeekly:s.loaded&&s.view==='weekly',showCatalog:s.view==='catalog',showReturns:s.loaded&&s.view==='returns',
+      catalogPending:!s.catalog.length,catalogReady:s.catalog.length>0,catalogDoneLabel:`Catalog saved · ${s.catalog.length} SKUs`,
+      step1:{circle:s.catalog.length?'var(--color-accent-2-700)':'var(--color-accent)'},
+      step2:{opacity:step2Ready?1:0.5,hint:step2Ready?'.csv or .xlsx · ; or , delimited':'Finish step 1 first'},
+      loadCatalog:()=>{this.setState({catalog:freshCatalog()});this.toast('Catalog saved · 16 SKUs imported');},
+      loadStatements:()=>{if(!step2Ready){this.toast('Upload your cost catalog first','warn');return;}this.setState({loaded:true,removed:[],week:'W47'});this.toast(`Imported 4 weekly statements · ${DATA.items.length} order-item legs`);},
+      loadSample:()=>{this.setState({catalog:s.catalog.length?s.catalog:freshCatalog(),loaded:true,removed:[],week:'W47'});this.toast('Sample data loaded');},
+
+      uploadStatement:()=>{if(s.removed.length){const id=s.removed[0];this.setState({removed:s.removed.slice(1),week:id});this.toast(`Imported Statement #${SMAP[id].no} · ${DATA.items.filter(i=>i.stmt===id).length} order-item legs`);}
+        else this.toast('Statement #1202419 is already imported — duplicate skipped','warn');},
+      allPill:{label:`All ${active.length} Weeks`,payout:rs(active.reduce((a,x)=>a+STMT_PAY[x.id],0)),select:()=>this.setState({week:'all'}),bg:week==='all'?'var(--color-accent-100)':'var(--color-neutral-100)',bd:week==='all'?'var(--color-accent)':'transparent'},
+      stmtPills:active.map(x=>({week:x.week,no:x.no,period:x.period,payout:rs(STMT_PAY[x.id]),select:()=>this.setState({week:x.id}),
+        bg:week===x.id?'var(--color-accent-100)':'var(--color-neutral-100)',bd:week===x.id?'var(--color-accent)':'transparent',
+        remove:()=>{const rem=[...s.removed,x.id];this.setState({removed:rem,loaded:rem.length<STMTS.length,week:s.week===x.id?'all':s.week});this.toast(`Removed Statement #${x.no}`);}})),
+
+      hasMissing:missingRows.length>0,missingRows,missingTitle:`${missingRows.length} Sold SKU${missingRows.length>1?'s':''} Missing from Your Product Catalog`,
+      k,wht:{track:s.wht?'var(--color-accent-2-700)':'var(--color-neutral-400)',knob:s.wht?'16px':'2px',amt:'('+sRs(whtAmt)+')'},toggleWht:()=>this.setState({wht:!s.wht}),
+      viewLabel,wfRows,costRows,oh:{amt:fN(ohTotal),pct:pc(ohTotal,rev)},ohRows:Object.keys(ohG).map(n=>({name:n,amt:sN(ohG[n])})),ohOpen:s.ohOpen,ohRot:s.ohOpen?'90deg':'0deg',
+      toggleOverhead:()=>this.setState({ohOpen:!s.ohOpen}),
+      exportXlsx:()=>this.toast(`Exported Daraz_PnL_${week==='all'?'All_Weeks':week}.xlsx`),
+      hasIssues:returns.length+cancels.length>0,issuesTitle:`${returns.length} Returns & ${cancels.length} Cancel/Penalties in This View`,goReturns:go('returns'),
+      lossCount:losses.length,lossBadge:{bg:losses.length?NEG_BG:POS_BG,fg:losses.length?NEG:POS},hasLoss:losses.length>0,noLoss:!losses.length,lossRows,
+      lossMore:losses.length>5,lossMoreLabel:`+${losses.length-5} more in Order-Item Detail`,showLossInTable:()=>this.setState({tab:'item',chip:'loss',showAll:false}),
+
+      legCount:items.length,
+      subTabs:[['sku','By Product SKU'],['item','Order-Item Detail'],['order','By Order']].map(([id,label])=>({label,on:s.tab===id,name:this.uid+'-sub',go:()=>this.setState({tab:id,showAll:false})})),
+      search:s.search,onSearch:e=>this.setState({search:e.target.value,showAll:false}),
+      isSkuTab:s.tab==='sku',isItemTab:s.tab==='item',isOrderTab:s.tab==='order',chips,skuRows:rowsSku,itemRows:rowsItem,orderRows:rowsOrder,
+      noRows:total===0,pageLabel:`Showing ${shown} of ${total} ${s.tab==='sku'?'SKUs':s.tab==='item'?'order-item legs':'orders'}`,
+      canPage:total>per,pageCta:s.showAll?'Show fewer':`Show all ${total}`,togglePage:()=>this.setState({showAll:!s.showAll}),
+
+      catalogSub:`${s.catalog.length} SKUs · item and packaging costs drive every profit figure`,
+      sampleCsv:()=>this.toast('Downloaded daraz_catalog_template.csv'),exportCatalog:()=>this.toast(`Exported catalog_${s.catalog.length}_skus.csv`),
+      toggleAdd:()=>this.setState({addOpen:!s.addOpen}),addOpen:s.addOpen,addFields,
+      saveNewSku:()=>{if(!dr.sku.trim()){this.toast('Seller SKU is required','warn');return;}this.setState(st=>({catalog:[{...st.draft,sku:st.draft.sku.trim()},...st.catalog],addOpen:false,draft:{sku:'',shop:'',name:'',variation:'',cost:'',pkg:'',list:''}}));this.toast(dr.sku.trim()+' added to catalog');},
+      uploadCatalog:()=>{if(s.mode==='replace'){this.setState({catalog:freshCatalog()});this.toast('Catalog replaced · 16 SKUs loaded');}else{if(!s.catalog.length)this.setState({catalog:freshCatalog()});this.toast(`Merged product sheet · 16 rows matched, 0 new`);}},
+      modeName:this.uid+'-mode',isMerge:s.mode==='merge',isReplace:s.mode==='replace',setMerge:()=>this.setState({mode:'merge'}),setReplace:()=>this.setState({mode:'replace'}),
+      modeHint:s.mode==='merge'?'Updates matching SKUs and keeps everything else.':'Clears the catalog and loads only the new sheet.',
+      bulkPkg:s.bulkPkg,onBulkPkg:e=>this.setState({bulkPkg:e.target.value}),missingPkgCount:missingPkg,bulkDisabled:!missingPkg,
+      applyBulk:()=>{const v=s.bulkPkg;this.setState(st=>({catalog:st.catalog.map(c=>blank(c.pkg)?{...c,pkg:v}:c)}));this.toast(`Filled Rs ${v} packaging on ${missingPkg} SKUs`);},
+      warnTitle:warnCount?`${warnCount} SKU${warnCount>1?'s':''} need attention`:'Catalog looks clean',warnLines,warnBox,
+      warnToggle:{track:s.warnOnly?'var(--color-accent)':'var(--color-neutral-400)',knob:s.warnOnly?'16px':'2px'},toggleWarnOnly:()=>this.setState({warnOnly:!s.warnOnly}),
+      catRows,catEmpty:!catRows.length,catEmptyLabel:s.catalog.length?'No warnings — every SKU has complete costs.':'No SKUs yet. Upload a product sheet or add one manually.',
+
+      retStats:[{label:'Return legs',value:String(retAll.length),color:'var(--color-text)'},{label:'Round-trip net',value:sRs(rtTotal),color:tone(rtTotal)},{label:'Recovered',value:sRs(recovered),color:tone(recovered)},{label:'Penalties',value:rs(penTotal),color:tone(penTotal)}],
+      returnCount:retAll.length,returnCards,noReturns:!retAll.length,penaltyTotal:rs(penTotal),
+      cancelRows:canAll.map(i=>({orderNo:i.orderNo,lineId:i.lineId,sku:i.sku,name:i.name,week:SMAP[i.stmt].week+' · #'+SMAP[i.stmt].no.slice(-4),reason:i.reason,penalty:sN(i.payout),impact:sRs(i.profit),color:tone(i.payout)})),
+
+      modalOpen:s.modal,closeModal:()=>this.setState({modal:false}),stop:e=>e.stopPropagation(),
+      storage:s.cloud?{label:'Cloud · Supabase',sub:s.synced?'Synced just now':'Signed in · local data not yet uploaded',iconBg:POS_BG,iconFg:POS}:{label:'Local Session',sub:`${active.length} statements · ${s.catalog.length} SKUs stored in this browser`,iconBg:'var(--color-neutral-200)',iconFg:'var(--color-neutral-800)'},
+      authName:this.uid+'-auth',isSignIn:s.authTab==='in',isSignUp:s.authTab==='up',setSignIn:()=>this.setState({authTab:'in'}),setSignUp:()=>this.setState({authTab:'up'}),
+      email:s.email,pw:s.pw,pw2:s.pw2,onEmail:e=>this.setState({email:e.target.value}),onPw:e=>this.setState({pw:e.target.value}),onPw2:e=>this.setState({pw2:e.target.value}),
+      authCta:s.authTab==='in'?'Sign In':'Create Account',
+      doAuth:()=>{const em=s.email.trim()||EMAIL;this.setState({cloud:em,email:em,synced:false});this.toast(s.authTab==='in'?'Signed in as '+em:'Account created · '+em);},
+      needsSync:!!s.cloud&&!s.synced,synced:!!s.cloud&&s.synced,syncSub:`Upload ${active.length} statements and ${s.catalog.length} SKUs from this browser to your account.`,
+      doSync:()=>{this.setState({synced:true});this.toast(`Synced ${active.length} statements and ${s.catalog.length} SKUs to cloud`);},
+      signOut:()=>{this.setState({cloud:null,synced:false});this.toast('Signed out · back to local session');},
+      clearLocal:()=>{this.setState({loaded:false,catalog:[],removed:[],ret:{},missingDraft:{},modal:false,view:'weekly'});this.toast('Local data cleared','warn');},
+      toasts:s.toasts.map(t=>({msg:t.msg,dot:t.tone==='warn'?'oklch(0.85 0.12 85)':'var(--color-accent-2-400)'}))
+    };
+  }
+}
+</script>
+</body>
+</html>
