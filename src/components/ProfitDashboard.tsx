@@ -14,13 +14,14 @@ import type {
   ImportedStatement,
   ProductSku,
   ProfitSummary,
+  TransactionLegType,
 } from "../types/daraz";
 
 const PAGE_SIZE = 10;
 const LOSS_PREVIEW = 5;
 
 type DetailTab = "sku" | "items" | "orders";
-type ItemFilter = "all" | "sale" | "return" | "cancel_or_penalty" | "loss";
+type ItemFilter = "all" | "sale" | "return" | "return_adjustment" | "cancel_or_penalty" | "loss";
 
 interface ProfitDashboardProps {
   summary: ProfitSummary;
@@ -83,6 +84,8 @@ export function ProfitDashboard({
     return summary.lines.filter((l) => {
       if (itemFilter === "loss") {
         if (l.netProfit >= -0.005) return false;
+      } else if (itemFilter === "return") {
+        if (l.legType !== "return" && l.legType !== "sale_and_return") return false;
       } else if (itemFilter !== "all" && l.legType !== itemFilter) {
         return false;
       }
@@ -117,9 +120,19 @@ export function ProfitDashboard({
   const reconRef = useRef<HTMLElement>(null);
 
   const chipCounts = useMemo(() => {
-    const c = { all: summary.lines.length, sale: 0, return: 0, cancel_or_penalty: 0, loss: 0 };
+    const c = {
+      all: summary.lines.length,
+      sale: 0,
+      return: 0,
+      return_adjustment: 0,
+      cancel_or_penalty: 0,
+      loss: 0,
+    };
     for (const l of summary.lines) {
-      c[l.legType] += 1;
+      if (l.legType === "sale") c.sale += 1;
+      else if (l.legType === "return" || l.legType === "sale_and_return") c.return += 1;
+      else if (l.legType === "return_adjustment") c.return_adjustment += 1;
+      else c.cancel_or_penalty += 1;
       if (l.netProfit < -0.005) c.loss += 1;
     }
     return c;
@@ -225,10 +238,11 @@ export function ProfitDashboard({
   const displayedProfit = filerMode ? summary.netProfitFilerAdjusted : summary.netProfit;
   const displayedMargin =
     summary.revenue > 0.001 ? (displayedProfit / summary.revenue) * 100 : null;
-  const totalOutlay = summary.totalItemCost + summary.totalPkgCost;
-  const displayedRoi = totalOutlay > 0.001 ? (displayedProfit / totalOutlay) * 100 : null;
   const darazFeesNet = summary.darazPayout - summary.revenue;
   const netProductCost = summary.totalItemCost + summary.totalPkgCost - summary.returnInventoryCredit;
+  const displayedRoi = netProductCost > 0.001 ? (displayedProfit / netProductCost) * 100 : null;
+  const hasPendingPayout = summary.pendingPayout > 0.005;
+  const hasReleasedPayout = Math.abs(summary.releasedPayout) > 0.005;
 
   const profitPositive = displayedProfit >= 0;
   const profitTone = profitPositive
@@ -363,12 +377,19 @@ export function ProfitDashboard({
           <div className="text-[13px] font-medium text-n-700">Daraz Net Payout</div>
           <div className="kpi">{fmtPkr(summary.darazPayout)}</div>
           <div className="mt-auto flex flex-col gap-1 border-t border-dashed border-divider pt-2.5 text-[13px]">
-            <KpiLine label="Buyer revenue" value={fmtPkr(summary.revenue)} />
+            <KpiLine label="Net buyer revenue" value={fmtPkr(summary.revenue)} />
             <KpiLine
               label="Net Daraz fees"
               value={fmtSignedPkr(darazFeesNet)}
               valueClass={darazFeesNet < 0 ? "text-loss" : undefined}
             />
+            {hasPendingPayout && (
+              <KpiLine
+                label="Pending release"
+                value={fmtPkr(summary.pendingPayout)}
+                valueClass="text-warn"
+              />
+            )}
           </div>
         </div>
 
@@ -429,9 +450,14 @@ export function ProfitDashboard({
           <div className="kpi">{fmtPct(displayedRoi)}</div>
           <div className="mt-auto flex flex-wrap gap-1.5 border-t border-dashed border-divider pt-2.5">
             <span className="tag tag-neutral">{summary.orderCount} orders</span>
-            <span className="tag tag-sage">{summary.saleUnits} delivered</span>
+            <span
+              className="tag tag-sage"
+              title={`${summary.saleUnits} shipped · ${summary.netUnits} net kept after returns`}
+            >
+              {summary.saleUnits} shipped ({summary.netUnits} kept)
+            </span>
             <span className="tag tag-loss">{summary.returnUnits} returns</span>
-            <span className="tag tag-neutral">{summary.cancelUnits} cancels</span>
+            <span className="tag tag-neutral">{summary.canceledOrderCount} cancels</span>
           </div>
         </div>
       </section>
@@ -465,8 +491,8 @@ export function ProfitDashboard({
                 <span className="text-right">% of Rev</span>
               </div>
               <div className="flex flex-col">
-                <WaterfallRow label="Product Revenue" sub="Buyer paid, VAT inclusive" amount={summary.revenue} rev={summary.revenue} />
-                <WaterfallRow label="Net Shipping" sub="Paid by customer − charged by Daraz − discount" amount={summary.netShipping} rev={summary.revenue} />
+                <WaterfallRow label="Product Revenue" sub="Net of refunds, VAT inclusive" amount={summary.revenue} rev={summary.revenue} />
+                <WaterfallRow label="Net Shipping" sub="Paid by customer + shipping discount − charged by Daraz" amount={summary.netShipping} rev={summary.revenue} />
                 <WaterfallRow label="Platform Fees" sub="Commission, payment, handling, free-shipping max" amount={summary.platformFees} rev={summary.revenue} />
                 <WaterfallRow label="Promo / Marketing" sub="Seller vouchers, Daraz coins" amount={summary.promoFees} rev={summary.revenue} />
                 <WaterfallRow
@@ -528,10 +554,18 @@ export function ProfitDashboard({
                 <div className="my-2 grid grid-cols-[minmax(0,1fr)_132px_60px] items-center gap-2.5 rounded-[20px] bg-surface py-[13px] pr-1.5 pl-3.5">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="text-[15px] font-semibold">Daraz Net Payout</span>
-                    <span className="tag tag-sage">
-                      <Check className="h-[11px] w-[11px]" strokeWidth={2.75} />
-                      Matches bank payout
-                    </span>
+                    {hasPendingPayout ? (
+                      <span className="tag bg-warn-bg text-warn">
+                        {hasReleasedPayout
+                          ? `Released ${fmtPkr(summary.releasedPayout)} · Pending ${fmtPkr(summary.pendingPayout)}`
+                          : "Ready to release (pending bank payout)"}
+                      </span>
+                    ) : (
+                      <span className="tag tag-sage">
+                        <Check className="h-[11px] w-[11px]" strokeWidth={2.75} />
+                        Matches bank payout
+                      </span>
+                    )}
                   </div>
                   <div className="text-right text-base font-semibold">{fmtPkr(summary.darazPayout)}</div>
                   <div className="text-right text-[13px] text-n-700">
@@ -581,7 +615,7 @@ export function ProfitDashboard({
 
         {/* Right stack */}
         <div className="flex min-w-0 flex-[5_1_380px] flex-col gap-4">
-          {(summary.returnUnits > 0 || summary.cancelUnits > 0) && (
+          {(summary.returnUnits > 0 || summary.canceledOrderCount > 0) && (
             <div className="flex flex-wrap items-center gap-3.5 rounded-[28px] bg-n-900 px-[18px] py-4 text-n-100">
               <span className="icon-disc h-[42px] w-[42px] bg-accent text-n-900">
                 <RotateCcw className="h-[18px] w-[18px]" strokeWidth={2.75} />
@@ -589,7 +623,7 @@ export function ProfitDashboard({
               <div className="min-w-0 flex-[1_1_180px]">
                 <div className="text-[15px] font-semibold">
                   {summary.returnUnits} Return{summary.returnUnits === 1 ? "" : "s"} &amp;{" "}
-                  {summary.cancelUnits} Cancel/Penalt{summary.cancelUnits === 1 ? "y" : "ies"} in
+                  {summary.canceledOrderCount} Canceled Order{summary.canceledOrderCount === 1 ? "" : "s"} in
                   This View
                 </div>
                 <div className="text-[12.5px] text-n-300">
@@ -716,6 +750,9 @@ export function ProfitDashboard({
                   ["all", "All"],
                   ["sale", "Sales"],
                   ["return", "Returns"],
+                  ...(chipCounts.return_adjustment > 0
+                    ? ([["return_adjustment", "Return Fees"]] as [ItemFilter, string][])
+                    : []),
                   ["cancel_or_penalty", "Canceled"],
                   ["loss", "Loss-Making"],
                 ] as [ItemFilter, string][]
@@ -794,7 +831,14 @@ export function ProfitDashboard({
                       )}
                     </div>
                     <div className="text-right">{fmtPkr(s.revenue)}</div>
-                    <div className="text-right">{fmtPkr(s.darazPayout)}</div>
+                    <div className="text-right">
+                      {fmtPkr(s.darazPayout)}
+                      {s.claimsRecovered > 0.005 && (
+                        <span className="block text-[11px] font-medium text-sage-700">
+                          +{fmtPkr(s.claimsRecovered)} claim
+                        </span>
+                      )}
+                    </div>
                     <div className="text-right text-n-700">{fmtPkr(s.appliedItemCost)}</div>
                     <div className="text-right text-n-700">{fmtPkr(s.appliedPkgCost)}</div>
                     <div className={`text-right font-semibold ${tone}`}>{fmtSignedPkr(s.netProfit)}</div>
@@ -852,7 +896,11 @@ export function ProfitDashboard({
                           {l.variationCombo ? ` · ${l.variationCombo}` : ""}
                         </div>
                       </div>
-                      <LegBadge legType={l.legType} orderStatus={l.orderStatus} />
+                      <LegBadge
+                        legType={l.legType}
+                        orderStatus={l.orderStatus}
+                        penalties={l.penalties}
+                      />
                       <div className="text-right">{fmtPkr(l.revenue)}</div>
                       <div className={`text-right font-medium ${l.darazPayout < 0 ? "text-loss" : ""}`}>
                         {fmtPkr(l.darazPayout)}
@@ -861,6 +909,13 @@ export function ProfitDashboard({
                         {l.appliedItemCost < 0 ? (
                           <span className="font-semibold text-sage-700">
                             +{fmtPkr(Math.abs(l.appliedItemCost))} cr
+                          </span>
+                        ) : l.legType === "sale_and_return" && l.returnCreditApplied > 0.005 ? (
+                          <span>
+                            {fmtPkr(l.appliedPkgCost)}
+                            <span className="block text-[11px] font-semibold text-sage-700">
+                              +{fmtPkr(l.returnCreditApplied)} cr
+                            </span>
                           </span>
                         ) : (
                           fmtPkr(l.appliedItemCost + l.appliedPkgCost)
@@ -959,6 +1014,11 @@ export function ProfitDashboard({
                               {o.returnCount}× Return
                             </span>
                           )}
+                          {o.returnAdjustmentCount > 0 && (
+                            <span className="badge !px-[9px] !text-[11.5px] bg-warn-bg text-warn">
+                              {o.returnAdjustmentCount}× Ret. Fee
+                            </span>
+                          )}
                           {o.cancelCount > 0 && (
                             <span className="badge !px-[9px] !text-[11.5px] bg-n-200 text-n-800">
                               {o.cancelCount}× Canceled
@@ -989,7 +1049,11 @@ export function ProfitDashboard({
                                 <span className="mono text-xs">{child.sellerSku}</span> ·{" "}
                                 {child.productName}
                               </span>
-                              <LegBadge legType={child.legType} orderStatus={child.orderStatus} />
+                              <LegBadge
+                                legType={child.legType}
+                                orderStatus={child.orderStatus}
+                                penalties={child.penalties}
+                              />
                               <span className="text-right">{fmtPkr(child.darazPayout)}</span>
                               <span
                                 className={`text-right font-semibold ${
@@ -1135,9 +1199,11 @@ function SegButton({
 function LegBadge({
   legType,
   orderStatus,
+  penalties = 0,
 }: {
-  legType: "sale" | "return" | "cancel_or_penalty";
+  legType: TransactionLegType;
   orderStatus: string;
+  penalties?: number;
 }) {
   if (legType === "sale") {
     const returnedLater = orderStatus.toLowerCase().includes("return");
@@ -1156,8 +1222,38 @@ function LegBadge({
       </span>
     );
   }
+  if (legType === "sale_and_return") {
+    return (
+      <span
+        className="badge justify-self-start bg-loss-bg text-loss"
+        title="Delivered and returned inside the same weekly statement"
+      >
+        Same-Wk Return
+      </span>
+    );
+  }
   if (legType === "return") {
     return <span className="badge justify-self-start bg-loss-bg text-loss">Return Leg</span>;
+  }
+  if (legType === "return_adjustment") {
+    return (
+      <span
+        className="badge justify-self-start bg-warn-bg text-warn"
+        title="Follow-up return handling fee or quality return adjustment in a later statement"
+      >
+        Return Fee
+      </span>
+    );
+  }
+  if (penalties > 0.005) {
+    return (
+      <span
+        className="badge justify-self-start bg-sage-100 text-sage-800"
+        title="Refund credit for an incorrect fulfillment penalty"
+      >
+        Penalty Claim
+      </span>
+    );
   }
   return <span className="badge justify-self-start bg-n-200 text-n-800">Cancel / Penalty</span>;
 }

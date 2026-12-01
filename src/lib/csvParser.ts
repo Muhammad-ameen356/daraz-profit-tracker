@@ -20,6 +20,7 @@ export function classifyFeeName(rawName: string): FeeBucket {
     fn.includes("shipping fee discount") ||
     fn.includes("shipping fee voucher") ||
     fn.includes("shipping fee refund") ||
+    fn.includes("shipping fee subsidy") ||
     fn.includes("reversal of shipping fee")
   ) {
     return "netShipping";
@@ -29,12 +30,17 @@ export function classifyFeeName(rawName: string): FeeBucket {
 
   if (fn.includes("penalt") || fn.includes("breach")) return "penalties";
 
+  // Check promo/marketing/affiliate BEFORE commission so "Sponsored Affiliate Commission" lands in promoFees
   if (
     fn.includes("voucher") ||
     fn.includes("coins") ||
     fn.includes("promo") ||
     fn.includes("flash sale") ||
-    fn.includes("cashback")
+    fn.includes("cashback") ||
+    fn.includes("affiliate") ||
+    fn.includes("sponsored") ||
+    fn.includes("marketing") ||
+    fn.includes("ams")
   ) {
     return "promoFees";
   }
@@ -51,6 +57,19 @@ export function classifyFeeName(rawName: string): FeeBucket {
   }
 
   return "otherFees";
+}
+
+export function isPendingReleaseStatus(releaseStatus: string | undefined): boolean {
+  if (!releaseStatus) return false;
+  const s = releaseStatus.trim().toLowerCase();
+  if (!s) return false;
+  return (
+    s.includes("ready") ||
+    s.includes("pending") ||
+    s.includes("unreleased") ||
+    s.includes("hold") ||
+    s.includes("processing")
+  );
 }
 
 function parseNumber(val: unknown): number {
@@ -74,7 +93,11 @@ function detectDelimiter(headerLine: string): ";" | "," | "\t" {
   return semis >= commas ? ";" : ",";
 }
 
-function findColumn(headers: string[], candidates: string[]): string | null {
+function findColumn(
+  headers: string[],
+  candidates: string[],
+  excludeSubstrings: string[] = []
+): string | null {
   const normalized = new Map<string, string>();
   for (const h of headers) {
     normalized.set(h.replace(/^\uFEFF/, "").trim().toLowerCase(), h);
@@ -83,10 +106,11 @@ function findColumn(headers: string[], candidates: string[]): string | null {
     const found = normalized.get(c.toLowerCase());
     if (found !== undefined) return found;
   }
-  // Fallback: substring match
+  // Fallback: substring match (excluding disallowed keywords such as "vat" / "wht")
   for (const c of candidates) {
     const cl = c.toLowerCase();
     for (const [norm, orig] of normalized.entries()) {
+      if (excludeSubstrings.some((ex) => norm.includes(ex))) continue;
       if (norm.includes(cl)) return orig;
     }
   }
@@ -134,12 +158,22 @@ export function parseDarazStatementRecords(
   fileName = "statement.csv"
 ): ImportedStatement[] {
   const colFeeName = findColumn(headers, ["Fee Name"]);
-  const colAmount = findColumn(headers, ["Amount(Include Tax)", "Amount (Include Tax)", "Amount"]);
+  const colAmount = findColumn(
+    headers,
+    [
+      "Amount(Include Tax)",
+      "Amount (Include Tax)",
+      "Est Release Amount(Include Tax)",
+      "Est Release Amount (Include Tax)",
+      "Amount",
+    ],
+    ["vat", "wht", "tax"]
+  );
   const colOrderNumber = findColumn(headers, ["Order Number", "Order No."]);
 
   if (!colFeeName || !colAmount || !colOrderNumber) {
     throw new Error(
-      "Could not recognize Daraz statement headers. Expected columns: 'Fee Name', 'Amount(Include Tax)', and 'Order Number'."
+      "Could not recognize Daraz statement headers. Expected columns: 'Fee Name', 'Amount(Include Tax)' (or 'Est Release Amount(Include Tax)'), and 'Order Number'."
     );
   }
 
@@ -147,6 +181,8 @@ export function parseDarazStatementRecords(
   const colStmtPeriod = findColumn(headers, ["Statement Period"]);
   const colTxnDate = findColumn(headers, ["Transaction Date"]);
   const colVat = findColumn(headers, ["VAT Amount"]);
+  const colReleaseStatus = findColumn(headers, ["Release Status"]);
+  const colReleaseDate = findColumn(headers, ["Release Date"]);
   const colComment = findColumn(headers, ["Comment"]);
   const colOrderDate = findColumn(headers, ["Order Creation Date", "Order Date"]);
   const colOrderLineId = findColumn(headers, ["Order Line ID", "Order Item ID"]);
@@ -165,6 +201,8 @@ export function parseDarazStatementRecords(
       lineMap: Map<string, StatementOrderLine>;
       overheadEntries: OverheadEntry[];
       overheadTotal: number;
+      releasedPayout: number;
+      pendingPayout: number;
     }
   >();
 
@@ -180,6 +218,8 @@ export function parseDarazStatementRecords(
       fileName.replace(/\.(csv|txt|xlsx|xls)$/i, "");
     const stmtPeriod = colStmtPeriod ? cellToString(row[colStmtPeriod]) : "";
     const txnDate = colTxnDate ? cellToString(row[colTxnDate]) : "";
+    const releaseStatus = colReleaseStatus ? cellToString(row[colReleaseStatus]) : "";
+    const releaseDate = colReleaseDate ? cellToString(row[colReleaseDate]) : "";
     const comment = colComment ? cellToString(row[colComment]) : "";
     const orderNumber = cellToString(row[colOrderNumber]);
     const orderLineId =
@@ -193,17 +233,27 @@ export function parseDarazStatementRecords(
         lineMap: new Map(),
         overheadEntries: [],
         overheadTotal: 0,
+        releasedPayout: 0,
+        pendingPayout: 0,
       });
     }
     const stmt = stmtMap.get(stmtNum)!;
     stmt.rowCount += 1;
     if (!stmt.statementPeriod && stmtPeriod) stmt.statementPeriod = stmtPeriod;
 
+    if (isPendingReleaseStatus(releaseStatus)) {
+      stmt.pendingPayout = round2(stmt.pendingPayout + amount);
+    } else {
+      stmt.releasedPayout = round2(stmt.releasedPayout + amount);
+    }
+
     // Store-level / non-order charges (e.g., Sponsored Search Ads, storage fees)
     if (!orderNumber) {
       stmt.overheadEntries.push({
         statementNumber: stmtNum,
         transactionDate: txnDate,
+        releaseStatus,
+        releaseDate,
         feeName,
         amountIncTax: round2(amount),
         vatAmount: vat,
@@ -223,10 +273,14 @@ export function parseDarazStatementRecords(
         orderCreationDate: colOrderDate ? cellToString(row[colOrderDate]) : "",
         transactionDate: txnDate,
         orderStatus: colOrderStatus ? cellToString(row[colOrderStatus]) || "Delivered" : "Delivered",
+        releaseStatus,
+        releaseDate,
         sellerSku: colSellerSku ? cellToString(row[colSellerSku]) : "",
         lazadaSku: colLazadaSku ? cellToString(row[colLazadaSku]) : "",
         productName: colProductName ? cellToString(row[colProductName]) : "",
         revenue: 0,
+        grossSalesRevenue: 0,
+        refundRevenue: 0,
         netShipping: 0,
         platformFees: 0,
         promoFees: 0,
@@ -241,6 +295,14 @@ export function parseDarazStatementRecords(
     }
 
     const line = stmt.lineMap.get(lineKey)!;
+    // Preserve pending status if any ledger row on the line is still awaiting release
+    if (isPendingReleaseStatus(releaseStatus)) {
+      line.releaseStatus = releaseStatus;
+    } else if (!line.releaseStatus && releaseStatus) {
+      line.releaseStatus = releaseStatus;
+    }
+    if (!line.releaseDate && releaseDate) line.releaseDate = releaseDate;
+
     const bucket = classifyFeeName(feeName);
     line.fees.push({
       feeName,
@@ -255,6 +317,11 @@ export function parseDarazStatementRecords(
     switch (bucket) {
       case "revenue":
         line.revenue = round2(line.revenue + amount);
+        if (amount > 0) {
+          line.grossSalesRevenue = round2((line.grossSalesRevenue ?? 0) + amount);
+        } else if (amount < 0) {
+          line.refundRevenue = round2((line.refundRevenue ?? 0) + amount);
+        }
         break;
       case "netShipping":
         line.netShipping = round2(line.netShipping + amount);
@@ -294,6 +361,8 @@ export function parseDarazStatementRecords(
       lines: Array.from(s.lineMap.values()),
       overheadEntries: s.overheadEntries,
       overheadTotal: round2(s.overheadTotal),
+      releasedPayout: round2(s.releasedPayout),
+      pendingPayout: round2(s.pendingPayout),
     });
   }
 
@@ -305,8 +374,34 @@ export function parseDarazStatementRecords(
 }
 
 /**
+ * Locates the actual Daraz header row in CSV text, skipping any download-summary
+ * preamble lines emitted by Daraz's "To Release" / "Order Overview" exports
+ * (e.g. `Download at 25 Apr 2026 ...,the total to release amount is PKR ...`).
+ */
+function stripCsvPreamble(cleanText: string): { csvBody: string; headerLine: string } {
+  const rawLines = cleanText.split(/\r?\n/);
+  const maxScan = Math.min(rawLines.length, 15);
+  for (let i = 0; i < maxScan; i++) {
+    const candidate = rawLines[i].replace(/^\uFEFF/, "").trim();
+    if (!candidate) continue;
+    const lower = candidate.toLowerCase();
+    if (
+      lower.includes("fee name") &&
+      (lower.includes("order number") || lower.includes("order no") || lower.includes("amount"))
+    ) {
+      return {
+        csvBody: rawLines.slice(i).join("\n"),
+        headerLine: candidate,
+      };
+    }
+  }
+  const firstNonEmpty = rawLines.find((l) => l.trim().length > 0) || "";
+  return { csvBody: cleanText, headerLine: firstNonEmpty };
+}
+
+/**
  * Parses any Daraz / Lazada weekly transaction statement CSV (';' or ',' delimited,
- * with or without UTF-8 BOM or quoted fields).
+ * with or without UTF-8 BOM, quoted fields, or Daraz "To Release" preamble rows).
  * If a CSV contains multiple Statement Numbers, returns one ImportedStatement per Statement Number.
  */
 export function parseDarazStatementCsv(
@@ -318,11 +413,10 @@ export function parseDarazStatementCsv(
     throw new Error("The statement file is empty.");
   }
 
-  const firstNewline = cleanText.search(/\r?\n/);
-  const headerLine = firstNewline >= 0 ? cleanText.slice(0, firstNewline) : cleanText;
+  const { csvBody, headerLine } = stripCsvPreamble(cleanText);
   const delimiter = detectDelimiter(headerLine);
 
-  const parsed = Papa.parse<Record<string, unknown>>(cleanText, {
+  const parsed = Papa.parse<Record<string, unknown>>(csvBody, {
     header: true,
     delimiter,
     skipEmptyLines: "greedy",
@@ -349,12 +443,45 @@ export async function parseDarazStatementFile(file: File): Promise<ImportedState
     if (!sheetName) throw new Error("Excel statement workbook has no sheets.");
     const sheet = workbook.Sheets[sheetName];
     repairWorksheetRange(sheet);
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+
+    // Scan top rows in case Excel export includes a summary preamble banner before headers
+    const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+      header: 1,
       defval: "",
       raw: true,
     });
+    if (aoa.length === 0) throw new Error("Excel statement sheet is empty.");
+
+    let headerRowIdx = 0;
+    const maxScan = Math.min(aoa.length, 15);
+    for (let i = 0; i < maxScan; i++) {
+      const cells = (aoa[i] || []).map((c) => String(c ?? "").trim().toLowerCase());
+      if (
+        cells.some((c) => c === "fee name" || c.includes("fee name")) &&
+        cells.some((c) => c.includes("order number") || c.includes("order no") || c.includes("amount"))
+      ) {
+        headerRowIdx = i;
+        break;
+      }
+    }
+
+    const headers = (aoa[headerRowIdx] || []).map((h) => String(h ?? "").replace(/^\uFEFF/, "").trim());
+    const rows: Record<string, unknown>[] = [];
+    for (let r = headerRowIdx + 1; r < aoa.length; r++) {
+      const rawRow = aoa[r] || [];
+      const rec: Record<string, unknown> = {};
+      let hasData = false;
+      for (let c = 0; c < headers.length; c++) {
+        const key = headers[c];
+        if (!key) continue;
+        const val = rawRow[c] ?? "";
+        if (val !== "") hasData = true;
+        rec[key] = val;
+      }
+      if (hasData) rows.push(rec);
+    }
+
     if (rows.length === 0) throw new Error("Excel statement sheet is empty.");
-    const headers = Object.keys(rows[0]).map((h) => h.replace(/^\uFEFF/, "").trim());
     return parseDarazStatementRecords(rows, headers, file.name);
   }
 

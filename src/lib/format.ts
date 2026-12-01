@@ -23,6 +23,44 @@ export function fmtPct(n: number | null): string {
   return `${n.toFixed(1)}%`;
 }
 
+const MONTHS: Record<string, { num: string; label: string }> = {
+  jan: { num: "01", label: "Jan" },
+  feb: { num: "02", label: "Feb" },
+  mar: { num: "03", label: "Mar" },
+  apr: { num: "04", label: "Apr" },
+  may: { num: "05", label: "May" },
+  jun: { num: "06", label: "Jun" },
+  jul: { num: "07", label: "Jul" },
+  aug: { num: "08", label: "Aug" },
+  sep: { num: "09", label: "Sep" },
+  oct: { num: "10", label: "Oct" },
+  nov: { num: "11", label: "Nov" },
+  dec: { num: "12", label: "Dec" },
+};
+
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * Extracts a sortable YYYY-MM month key from a Daraz statement period like "02 Nov 2026 - 08 Nov 2026".
+ * Returns "" when no parseable date is present.
+ */
+export function getStatementMonthKey(statementPeriod: string): string {
+  if (!statementPeriod) return "";
+  const startPart = statementPeriod.split("-")[0]?.trim() || statementPeriod;
+  const match = startPart.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
+  if (!match) return "";
+  const mon = MONTHS[match[2].slice(0, 3).toLowerCase()];
+  if (!mon) return "";
+  return `${match[3]}-${mon.num}`;
+}
+
+export function formatMonthKey(monthKey: string): string {
+  const m = monthKey.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return monthKey;
+  const idx = Number(m[2]) - 1;
+  return `${MONTH_LABELS[idx] ?? m[2]} ${m[1]}`;
+}
+
 export function pctOf(part: number, whole: number): string {
   if (whole <= 0.001) return "—";
   return `${((part / whole) * 100).toFixed(1)}%`;

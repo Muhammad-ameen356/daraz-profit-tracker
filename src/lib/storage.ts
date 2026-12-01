@@ -11,10 +11,81 @@ const LOCAL_KEYS = {
   dispositions: "dps_local_dispositions_v1",
 };
 
+const IDB_NAME = "daraz_profit_studio_v1";
+const IDB_STORE = "kv";
+const IDB_STATEMENTS_KEY = "statements";
+
+export interface LocalSaveResult {
+  ok: boolean;
+  usedIndexedDb?: boolean;
+  error?: string;
+}
+
 export interface WorkspaceData {
   products: ProductSku[];
   statements: ImportedStatement[];
   dispositions: Record<string, ReturnDisposition>;
+}
+
+function openIdb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("IndexedDB unavailable"));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+        req.result.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("Failed to open IndexedDB"));
+  });
+}
+
+export async function loadLocalStatementsIdb(): Promise<ImportedStatement[]> {
+  try {
+    const db = await openIdb();
+    return await new Promise<ImportedStatement[]>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(IDB_STATEMENTS_KEY);
+      req.onsuccess = () => {
+        const val = req.result;
+        resolve(Array.isArray(val) ? (val as ImportedStatement[]) : []);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function saveLocalStatementsIdb(statements: ImportedStatement[]): Promise<boolean> {
+  try {
+    const db = await openIdb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(statements, IDB_STATEMENTS_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function clearLocalStatementsIdb(): Promise<void> {
+  try {
+    const db = await openIdb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(IDB_STATEMENTS_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
 }
 
 // ============================================================================
@@ -36,24 +107,69 @@ export function loadLocalWorkspace(): WorkspaceData {
   }
 }
 
-export function saveLocalProducts(products: ProductSku[]): void {
+export function saveLocalProducts(products: ProductSku[]): LocalSaveResult {
   try {
     localStorage.setItem(LOCAL_KEYS.products, JSON.stringify(products));
-  } catch {}
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Browser storage quota exceeded while saving products.",
+    };
+  }
 }
 
-export function saveLocalStatements(statements: ImportedStatement[]): void {
+/**
+ * Persists statements locally. Uses localStorage when within quota and seamlessly falls back
+ * to IndexedDB when large multi-year statement sets exceed the ~5 MB localStorage cap.
+ */
+export async function saveLocalStatements(
+  statements: ImportedStatement[]
+): Promise<LocalSaveResult> {
   try {
-    localStorage.setItem(LOCAL_KEYS.statements, JSON.stringify(statements));
-  } catch {}
+    const serialized = JSON.stringify(statements);
+    // Proactively use IndexedDB above 3.5 MB to leave localStorage headroom for catalog & dispositions
+    if (serialized.length > 3_500_000) {
+      const idbOk = await saveLocalStatementsIdb(statements);
+      if (idbOk) {
+        try {
+          localStorage.removeItem(LOCAL_KEYS.statements);
+        } catch {}
+        return { ok: true, usedIndexedDb: true };
+      }
+    }
+    localStorage.setItem(LOCAL_KEYS.statements, serialized);
+    // Keep IndexedDB in sync / cleared so stale overflow never shadows newer localStorage data
+    void clearLocalStatementsIdb();
+    return { ok: true };
+  } catch {
+    const idbOk = await saveLocalStatementsIdb(statements);
+    if (idbOk) {
+      try {
+        localStorage.removeItem(LOCAL_KEYS.statements);
+      } catch {}
+      return { ok: true, usedIndexedDb: true };
+    }
+    return {
+      ok: false,
+      error:
+        "Browser storage is full — these statements are loaded for now, but sign in to Cloud Sync or remove older weeks to persist across refreshes.",
+    };
+  }
 }
 
 export function saveLocalDispositions(
   dispositions: Record<string, ReturnDisposition>
-): void {
+): LocalSaveResult {
   try {
     localStorage.setItem(LOCAL_KEYS.dispositions, JSON.stringify(dispositions));
-  } catch {}
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Browser storage quota exceeded while saving return statuses.",
+    };
+  }
 }
 
 export function clearLocalWorkspace(): void {
@@ -62,6 +178,7 @@ export function clearLocalWorkspace(): void {
     localStorage.removeItem(LOCAL_KEYS.statements);
     localStorage.removeItem(LOCAL_KEYS.dispositions);
   } catch {}
+  void clearLocalStatementsIdb();
 }
 
 // ============================================================================
@@ -104,6 +221,14 @@ export async function loadCloudWorkspace(userId: string): Promise<WorkspaceData>
     const payload = r.lines_json;
     const lines = Array.isArray(payload) ? payload : payload?.lines || [];
     const overheadEntries = Array.isArray(payload) ? [] : payload?.overheadEntries || [];
+    const releasedPayout =
+      !Array.isArray(payload) && typeof payload?.releasedPayout === "number"
+        ? payload.releasedPayout
+        : undefined;
+    const pendingPayout =
+      !Array.isArray(payload) && typeof payload?.pendingPayout === "number"
+        ? payload.pendingPayout
+        : undefined;
     return {
       statementNumber: r.statement_number,
       statementPeriod: r.statement_period || "",
@@ -113,6 +238,8 @@ export async function loadCloudWorkspace(userId: string): Promise<WorkspaceData>
       lines,
       overheadEntries,
       overheadTotal: Number(r.overhead_amount) || 0,
+      releasedPayout,
+      pendingPayout,
     };
   });
 
@@ -190,7 +317,12 @@ export async function upsertCloudStatements(
     file_name: s.fileName,
     row_count: s.rowCount,
     overhead_amount: s.overheadTotal,
-    lines_json: { lines: s.lines, overheadEntries: s.overheadEntries },
+    lines_json: {
+      lines: s.lines,
+      overheadEntries: s.overheadEntries,
+      releasedPayout: s.releasedPayout,
+      pendingPayout: s.pendingPayout,
+    },
     imported_at: s.importedAt,
   }));
 

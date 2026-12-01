@@ -35,10 +35,17 @@ export interface StatementOrderLine {
   orderCreationDate: string;
   transactionDate: string;
   orderStatus: string;
+  releaseStatus?: string;
+  releaseDate?: string;
   sellerSku: string;
   lazadaSku: string;
   productName: string;
+  /** Net revenue (grossSalesRevenue + refundRevenue) */
   revenue: number;
+  /** Positive product price paid by buyer (preserved even when refunded in the same statement) */
+  grossSalesRevenue?: number;
+  /** Negative product price refunded to buyer (preserved even when sold in the same statement) */
+  refundRevenue?: number;
   netShipping: number;
   platformFees: number;
   promoFees: number;
@@ -54,6 +61,8 @@ export interface StatementOrderLine {
 export interface OverheadEntry {
   statementNumber: string;
   transactionDate: string;
+  releaseStatus?: string;
+  releaseDate?: string;
   feeName: string;
   amountIncTax: number;
   vatAmount: number;
@@ -69,6 +78,8 @@ export interface ImportedStatement {
   lines: StatementOrderLine[];
   overheadEntries: OverheadEntry[];
   overheadTotal: number;
+  releasedPayout?: number;
+  pendingPayout?: number;
 }
 
 export type ReturnDispositionType = "damaged" | "resellable";
@@ -80,15 +91,26 @@ export interface ReturnDisposition {
   notes: string;
 }
 
-export type TransactionLegType = "sale" | "return" | "cancel_or_penalty";
+export type TransactionLegType =
+  | "sale"
+  | "return"
+  | "sale_and_return"
+  | "return_adjustment"
+  | "cancel_or_penalty";
 
 export interface CalculatedLine extends StatementOrderLine {
   legType: TransactionLegType;
   matchedSku: boolean;
   variationCombo: string;
+  grossSalesRevenue: number;
+  refundRevenue: number;
   catalogItemCost: number;
   catalogPkgCost: number;
-  /** Positive cost subtracted from payout, OR negative (credit) if resellable return */
+  /** Gross outbound item cost incurred on this leg (positive on sale / sale_and_return) */
+  grossItemCostApplied: number;
+  /** Inventory credit restored on this leg when return is marked resellable */
+  returnCreditApplied: number;
+  /** Net item cost = grossItemCostApplied - returnCreditApplied (negative on cross-week resellable return) */
   appliedItemCost: number;
   appliedPkgCost: number;
   claimRecovered: number;
@@ -103,6 +125,7 @@ export interface CalculatedOrder {
   lines: CalculatedLine[];
   saleCount: number;
   returnCount: number;
+  returnAdjustmentCount: number;
   cancelCount: number;
   revenue: number;
   darazFeesTotal: number;
@@ -124,6 +147,7 @@ export interface CalculatedSkuRow {
   unitPackagingCost: number;
   saleUnits: number;
   returnUnits: number;
+  returnAdjustmentUnits: number;
   cancelUnits: number;
   minSellPrice: number | null;
   maxSellPrice: number | null;
@@ -131,6 +155,7 @@ export interface CalculatedSkuRow {
   darazPayout: number;
   appliedItemCost: number;
   appliedPkgCost: number;
+  claimsRecovered: number;
   netProfit: number;
   profitPerSaleUnit: number | null;
   marginPct: number | null;
@@ -141,9 +166,14 @@ export interface ProfitSummary {
   lineCount: number;
   saleUnits: number;
   returnUnits: number;
+  netUnits: number;
+  returnAdjustmentUnits: number;
   cancelUnits: number;
+  canceledOrderCount: number;
   unmatchedSkuCount: number;
   unmatchedSkus: { sellerSku: string; lazadaSku: string; productName: string; units: number }[];
+  grossSalesRevenue: number;
+  refundRevenue: number;
   revenue: number;
   netShipping: number;
   platformFees: number;
@@ -155,6 +185,8 @@ export interface ProfitSummary {
   otherFees: number;
   overheadTotal: number;
   darazPayout: number;
+  releasedPayout: number;
+  pendingPayout: number;
   totalItemCost: number;
   totalPkgCost: number;
   returnInventoryCredit: number;

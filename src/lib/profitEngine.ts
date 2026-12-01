@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { isPendingReleaseStatus } from "./csvParser";
 import type {
   CalculatedLine,
   CalculatedOrder,
@@ -8,11 +9,72 @@ import type {
   ProductSku,
   ProfitSummary,
   ReturnDisposition,
+  StatementOrderLine,
   TransactionLegType,
 } from "../types/daraz";
 
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+/**
+ * Extracts gross positive sales revenue and negative refund revenue for a line.
+ * Backwards-compatible with previously cached statements that lack explicit
+ * grossSalesRevenue / refundRevenue fields by falling back to raw fee entries.
+ */
+export function getLineRevenueParts(line: StatementOrderLine): {
+  grossSalesRevenue: number;
+  refundRevenue: number;
+} {
+  if (line.grossSalesRevenue !== undefined || line.refundRevenue !== undefined) {
+    return {
+      grossSalesRevenue: round2(line.grossSalesRevenue ?? 0),
+      refundRevenue: round2(line.refundRevenue ?? 0),
+    };
+  }
+  if (Array.isArray(line.fees) && line.fees.length > 0) {
+    let gross = 0;
+    let refund = 0;
+    for (const f of line.fees) {
+      if (f.bucket === "revenue") {
+        if (f.amountIncTax > 0) gross = round2(gross + f.amountIncTax);
+        else if (f.amountIncTax < 0) refund = round2(refund + f.amountIncTax);
+      }
+    }
+    return { grossSalesRevenue: gross, refundRevenue: refund };
+  }
+  return {
+    grossSalesRevenue: line.revenue > 0 ? round2(line.revenue) : 0,
+    refundRevenue: line.revenue < 0 ? round2(line.revenue) : 0,
+  };
+}
+
+/**
+ * Classifies a statement line without requiring cross-statement context (pass knownReturnedLineIds
+ * when available to also link delayed follow-up return legs accurately).
+ */
+export function classifyOrderLineLeg(
+  line: StatementOrderLine,
+  knownReturnedLineIds?: Set<string>
+): TransactionLegType {
+  const { grossSalesRevenue, refundRevenue } = getLineRevenueParts(line);
+  if (grossSalesRevenue > 0.001 && refundRevenue < -0.001) return "sale_and_return";
+  if (grossSalesRevenue > 0.001) return "sale";
+  if (refundRevenue < -0.001) return "return";
+
+  // Zero product-price movement: distinguish delayed return adjustments (Handling Fee for Return,
+  // Quality Return Penalties, etc.) from actual cancellation/fulfillment penalties.
+  const isKnownReturn = knownReturnedLineIds?.has(line.orderLineId) ?? false;
+  const statusIsReturned = (line.orderStatus || "").toLowerCase().includes("return");
+  const hasReturnFee = (line.fees || []).some((f) => {
+    const fn = f.feeName.toLowerCase();
+    return fn.includes("return") && !fn.includes("incorrect penalties");
+  });
+  if (isKnownReturn || statusIsReturned || hasReturnFee) {
+    return "return_adjustment";
+  }
+
+  return "cancel_or_penalty";
 }
 
 export function buildCatalogLookup(products: ProductSku[]) {
@@ -40,12 +102,16 @@ export function buildCatalogLookup(products: ProductSku[]) {
  * Rules:
  * 1. Unit level = Order Line ID (1 line = 1 product unit).
  * 2. Daraz Net Payout = SUM(Amount(Include Tax)) — VAT is already inside Amount(Include Tax).
- * 3. Item & Packaging Cost applied strictly on positive sale legs (revenue > 0), NOT by Order Status
- *    (because Daraz retroactively overwrites Order Status to 'Returned' on earlier statements).
- * 4. Cancel-only penalties (revenue == 0) carry 0 Item Cost and 0 Packaging Cost.
- * 5. Return legs (revenue < 0) carry 0 Packaging Cost (sunk on outbound), and either:
- *    - 'resellable': credits back -catalogItemCost (inventory restored)
- *    - 'damaged': 0 item credit (cost remains lost), plus any claimRecovered entered by seller.
+ * 3. Sale legs (grossSalesRevenue > 0, no refund in same stmt): charge catalogItemCost + catalogPkgCost
+ *    regardless of Daraz's retroactively overwritten Order Status.
+ * 4. Same-statement Sale & Return legs (grossSalesRevenue > 0 AND refundRevenue < 0 in the same week):
+ *    outbound packaging cost is always sunk; item cost is charged in grossItemCost and credited back
+ *    if disposition === 'resellable', plus any approved claimRecovered.
+ * 5. Cross-statement Return legs (refundRevenue < 0): 0 Packaging Cost (already charged on sale leg),
+ *    credits back -catalogItemCost if 'resellable', plus any approved claimRecovered.
+ * 6. Delayed Return Adjustment legs (zero revenue on Returned orders, e.g. Handling Fee for Return or
+ *    Quality Return Penalties posted weeks later): 0 stock/packaging cost; Daraz payout adjusts net profit.
+ * 7. Cancel/penalty-only legs (zero revenue on Canceled orders): 0 Item Cost and 0 Packaging Cost.
  */
 export function calculateProfit(
   statements: ImportedStatement[],
@@ -55,27 +121,60 @@ export function calculateProfit(
   const lookup = buildCatalogLookup(products);
   const calcLines: CalculatedLine[] = [];
   let overheadTotal = 0;
+  let releasedPayout = 0;
+  let pendingPayout = 0;
+
+  // Pass 1: Identify all Order Line IDs that have a product-price refund in any loaded statement
+  const returnedOrderLineIds = new Set<string>();
+  for (const stmt of statements) {
+    for (const line of stmt.lines) {
+      const { refundRevenue } = getLineRevenueParts(line);
+      if (refundRevenue < -0.001) {
+        returnedOrderLineIds.add(line.orderLineId);
+      }
+    }
+  }
 
   const unmatchedMap = new Map<
     string,
     { sellerSku: string; lazadaSku: string; productName: string; units: number }
   >();
+  // Prevent double-crediting return inventory or claims if a return were ever split across rows
+  const appliedReturnCreditLines = new Set<string>();
 
   for (const stmt of statements) {
     overheadTotal = round2(overheadTotal + (stmt.overheadTotal || 0));
 
+    if (stmt.releasedPayout !== undefined || stmt.pendingPayout !== undefined) {
+      releasedPayout = round2(releasedPayout + (stmt.releasedPayout ?? 0));
+      pendingPayout = round2(pendingPayout + (stmt.pendingPayout ?? 0));
+    } else {
+      for (const oh of stmt.overheadEntries || []) {
+        if (isPendingReleaseStatus(oh.releaseStatus)) {
+          pendingPayout = round2(pendingPayout + oh.amountIncTax);
+        } else {
+          releasedPayout = round2(releasedPayout + oh.amountIncTax);
+        }
+      }
+      for (const line of stmt.lines) {
+        if (isPendingReleaseStatus(line.releaseStatus)) {
+          pendingPayout = round2(pendingPayout + line.darazPayout);
+        } else {
+          releasedPayout = round2(releasedPayout + line.darazPayout);
+        }
+      }
+    }
+
     for (const line of stmt.lines) {
       const product = lookup.find(line.sellerSku, line.lazadaSku);
       const matchedSku = Boolean(product);
-
-      let legType: TransactionLegType = "cancel_or_penalty";
-      if (line.revenue > 0.001) legType = "sale";
-      else if (line.revenue < -0.001) legType = "return";
+      const { grossSalesRevenue, refundRevenue } = getLineRevenueParts(line);
+      const legType = classifyOrderLineLeg(line, returnedOrderLineIds);
 
       const catalogItemCost = product ? product.costPrice : 0;
       const catalogPkgCost = product ? product.packagingCost : 0;
 
-      if (!matchedSku && legType === "sale") {
+      if (!matchedSku && (legType === "sale" || legType === "sale_and_return")) {
         const key = line.sellerSku || line.lazadaSku || "UNKNOWN";
         const prev = unmatchedMap.get(key);
         if (prev) {
@@ -90,22 +189,39 @@ export function calculateProfit(
         }
       }
 
-      let appliedItemCost = 0;
+      let grossItemCostApplied = 0;
+      let returnCreditApplied = 0;
       let appliedPkgCost = 0;
       let claimRecovered = 0;
 
       if (legType === "sale") {
-        appliedItemCost = catalogItemCost;
+        grossItemCostApplied = catalogItemCost;
         appliedPkgCost = catalogPkgCost;
-      } else if (legType === "return") {
-        const disp = dispositions[line.orderLineId];
-        if (disp?.disposition === "resellable") {
-          // Stock returned intact -> credit COGS back into inventory (negative cost = reduces cost)
-          appliedItemCost = -catalogItemCost;
+      } else if (legType === "sale_and_return") {
+        // Shipped AND returned inside the same statement: outbound cost + packaging incurred,
+        // item cost credited back if resellable, packaging remains sunk.
+        grossItemCostApplied = catalogItemCost;
+        appliedPkgCost = catalogPkgCost;
+        if (!appliedReturnCreditLines.has(line.orderLineId)) {
+          appliedReturnCreditLines.add(line.orderLineId);
+          const disp = dispositions[line.orderLineId];
+          if (disp?.disposition === "resellable") {
+            returnCreditApplied = catalogItemCost;
+          }
+          claimRecovered = disp?.claimRecovered ? Math.max(0, round2(disp.claimRecovered)) : 0;
         }
-        claimRecovered = disp?.claimRecovered ? Math.max(0, round2(disp.claimRecovered)) : 0;
+      } else if (legType === "return") {
+        if (!appliedReturnCreditLines.has(line.orderLineId)) {
+          appliedReturnCreditLines.add(line.orderLineId);
+          const disp = dispositions[line.orderLineId];
+          if (disp?.disposition === "resellable") {
+            returnCreditApplied = catalogItemCost;
+          }
+          claimRecovered = disp?.claimRecovered ? Math.max(0, round2(disp.claimRecovered)) : 0;
+        }
       }
 
+      const appliedItemCost = round2(grossItemCostApplied - returnCreditApplied);
       const netProfit = round2(
         line.darazPayout - appliedItemCost - appliedPkgCost + claimRecovered
       );
@@ -117,9 +233,13 @@ export function calculateProfit(
         legType,
         matchedSku,
         variationCombo: product?.variationCombo || "",
+        grossSalesRevenue,
+        refundRevenue,
         catalogItemCost,
         catalogPkgCost,
-        appliedItemCost: round2(appliedItemCost),
+        grossItemCostApplied: round2(grossItemCostApplied),
+        returnCreditApplied: round2(returnCreditApplied),
+        appliedItemCost,
         appliedPkgCost: round2(appliedPkgCost),
         claimRecovered,
         netProfit,
@@ -139,6 +259,7 @@ export function calculateProfit(
         lines: [],
         saleCount: 0,
         returnCount: 0,
+        returnAdjustmentCount: 0,
         cancelCount: 0,
         revenue: 0,
         darazFeesTotal: 0,
@@ -155,9 +276,18 @@ export function calculateProfit(
     if (!o.statementNumbers.includes(l.statementNumber)) {
       o.statementNumbers.push(l.statementNumber);
     }
-    if (l.legType === "sale") o.saleCount += 1;
-    else if (l.legType === "return") o.returnCount += 1;
-    else o.cancelCount += 1;
+    if (l.legType === "sale") {
+      o.saleCount += 1;
+    } else if (l.legType === "sale_and_return") {
+      o.saleCount += 1;
+      o.returnCount += 1;
+    } else if (l.legType === "return") {
+      o.returnCount += 1;
+    } else if (l.legType === "return_adjustment") {
+      o.returnAdjustmentCount += 1;
+    } else {
+      o.cancelCount += 1;
+    }
 
     o.revenue = round2(o.revenue + l.revenue);
     o.darazFeesTotal = round2(
@@ -195,6 +325,7 @@ export function calculateProfit(
         unitPackagingCost: l.catalogPkgCost,
         saleUnits: 0,
         returnUnits: 0,
+        returnAdjustmentUnits: 0,
         cancelUnits: 0,
         minSellPrice: null,
         maxSellPrice: null,
@@ -202,18 +333,25 @@ export function calculateProfit(
         darazPayout: 0,
         appliedItemCost: 0,
         appliedPkgCost: 0,
+        claimsRecovered: 0,
         netProfit: 0,
         profitPerSaleUnit: null,
         marginPct: null,
       });
     }
     const s = skuMap.get(key)!;
-    if (l.legType === "sale") {
+    if (l.legType === "sale" || l.legType === "sale_and_return") {
       s.saleUnits += 1;
-      s.minSellPrice = s.minSellPrice === null ? l.revenue : Math.min(s.minSellPrice, l.revenue);
-      s.maxSellPrice = s.maxSellPrice === null ? l.revenue : Math.max(s.maxSellPrice, l.revenue);
+      const sellPrice = l.grossSalesRevenue > 0.001 ? l.grossSalesRevenue : l.revenue;
+      if (sellPrice > 0.001) {
+        s.minSellPrice = s.minSellPrice === null ? sellPrice : Math.min(s.minSellPrice, sellPrice);
+        s.maxSellPrice = s.maxSellPrice === null ? sellPrice : Math.max(s.maxSellPrice, sellPrice);
+      }
+      if (l.legType === "sale_and_return") s.returnUnits += 1;
     } else if (l.legType === "return") {
       s.returnUnits += 1;
+    } else if (l.legType === "return_adjustment") {
+      s.returnAdjustmentUnits += 1;
     } else {
       s.cancelUnits += 1;
     }
@@ -221,6 +359,7 @@ export function calculateProfit(
     s.darazPayout = round2(s.darazPayout + l.darazPayout);
     s.appliedItemCost = round2(s.appliedItemCost + l.appliedItemCost);
     s.appliedPkgCost = round2(s.appliedPkgCost + l.appliedPkgCost);
+    s.claimsRecovered = round2(s.claimsRecovered + l.claimRecovered);
     s.netProfit = round2(s.netProfit + l.netProfit);
   }
 
@@ -233,6 +372,8 @@ export function calculateProfit(
     .sort((a, b) => b.netProfit - a.netProfit);
 
   // Grand Statement Totals
+  let grossSalesRevenue = 0;
+  let refundRevenue = 0;
   let revenue = 0;
   let netShipping = 0;
   let platformFees = 0;
@@ -249,9 +390,13 @@ export function calculateProfit(
   let claimsRecovered = 0;
   let saleUnits = 0;
   let returnUnits = 0;
+  let returnAdjustmentUnits = 0;
   let cancelUnits = 0;
+  const canceledOrderNumbers = new Set<string>();
 
   for (const l of calcLines) {
+    grossSalesRevenue = round2(grossSalesRevenue + l.grossSalesRevenue);
+    refundRevenue = round2(refundRevenue + l.refundRevenue);
     revenue = round2(revenue + l.revenue);
     netShipping = round2(netShipping + l.netShipping);
     platformFees = round2(platformFees + l.platformFees);
@@ -262,14 +407,24 @@ export function calculateProfit(
     penalties = round2(penalties + l.penalties);
     otherFees = round2(otherFees + l.otherFees);
     darazPayout = round2(darazPayout + l.darazPayout);
-    if (l.appliedItemCost > 0) grossItemCost = round2(grossItemCost + l.appliedItemCost);
-    if (l.appliedItemCost < 0)
-      returnInventoryCredit = round2(returnInventoryCredit + Math.abs(l.appliedItemCost));
+    grossItemCost = round2(grossItemCost + l.grossItemCostApplied);
+    returnInventoryCredit = round2(returnInventoryCredit + l.returnCreditApplied);
     totalPkgCost = round2(totalPkgCost + l.appliedPkgCost);
     claimsRecovered = round2(claimsRecovered + l.claimRecovered);
-    if (l.legType === "sale") saleUnits += 1;
-    else if (l.legType === "return") returnUnits += 1;
-    else cancelUnits += 1;
+
+    if (l.legType === "sale") {
+      saleUnits += 1;
+    } else if (l.legType === "sale_and_return") {
+      saleUnits += 1;
+      returnUnits += 1;
+    } else if (l.legType === "return") {
+      returnUnits += 1;
+    } else if (l.legType === "return_adjustment") {
+      returnAdjustmentUnits += 1;
+    } else {
+      cancelUnits += 1;
+      canceledOrderNumbers.add(l.orderNumber);
+    }
   }
 
   darazPayout = round2(darazPayout + overheadTotal);
@@ -277,18 +432,24 @@ export function calculateProfit(
   const netProfit = round2(darazPayout - netItemCost - totalPkgCost + claimsRecovered);
   // Tax-filer adjusted profit adds back Income Tax Withholding (which is an adjustable tax credit)
   const netProfitFilerAdjusted = round2(netProfit - incomeTaxWht);
-  const totalOutlay = round2(grossItemCost + totalPkgCost);
+  // ROI uses net product outlay (consistent with Item + Packaging Cost card after inventory credits)
+  const netOutlay = round2(netItemCost + totalPkgCost);
   const marginPct = revenue > 0.001 ? round2((netProfit / revenue) * 100) : null;
-  const roiPct = totalOutlay > 0.001 ? round2((netProfit / totalOutlay) * 100) : null;
+  const roiPct = netOutlay > 0.001 ? round2((netProfit / netOutlay) * 100) : null;
 
   return {
     orderCount: orders.length,
     lineCount: calcLines.length,
     saleUnits,
     returnUnits,
+    netUnits: Math.max(0, saleUnits - returnUnits),
+    returnAdjustmentUnits,
     cancelUnits,
+    canceledOrderCount: canceledOrderNumbers.size,
     unmatchedSkuCount: unmatchedMap.size,
     unmatchedSkus: Array.from(unmatchedMap.values()),
+    grossSalesRevenue,
+    refundRevenue,
     revenue,
     netShipping,
     platformFees,
@@ -300,6 +461,8 @@ export function calculateProfit(
     otherFees,
     overheadTotal,
     darazPayout,
+    releasedPayout: round2(releasedPayout),
+    pendingPayout: round2(pendingPayout),
     totalItemCost: grossItemCost,
     totalPkgCost,
     returnInventoryCredit,
@@ -396,7 +559,9 @@ export function exportProfitWorkbook(summary: ProfitSummary, reportName: string)
 
   const summarySheetRows = [
     ["Category", "Total (PKR)", "% of Revenue"],
-    ["Product Revenue", summary.revenue, summary.revenue > 0 ? "100.0%" : "—"],
+    ["Gross Product Sales", summary.grossSalesRevenue, pctStr(summary.grossSalesRevenue, summary.revenue)],
+    ["Less: Product Refunds", summary.refundRevenue, pctStr(summary.refundRevenue, summary.revenue)],
+    ["Net Product Revenue", summary.revenue, summary.revenue > 0 ? "100.0%" : "—"],
     ["Net Shipping", summary.netShipping, pctStr(summary.netShipping, summary.revenue)],
     ["Platform Fees", summary.platformFees, pctStr(summary.platformFees, summary.revenue)],
     ["Promo / Marketing", summary.promoFees, pctStr(summary.promoFees, summary.revenue)],
@@ -405,12 +570,14 @@ export function exportProfitWorkbook(summary: ProfitSummary, reportName: string)
     ["Other Fees", summary.otherFees, pctStr(summary.otherFees, summary.revenue)],
     ["Store Overhead (Unlinked)", summary.overheadTotal, pctStr(summary.overheadTotal, summary.revenue)],
     ["Daraz Net Payout", summary.darazPayout, pctStr(summary.darazPayout, summary.revenue)],
+    ["  ↳ Released to Bank", summary.releasedPayout, pctStr(summary.releasedPayout, summary.revenue)],
+    ["  ↳ Ready to Release (Pending)", summary.pendingPayout, pctStr(summary.pendingPayout, summary.revenue)],
     ["Less: Total Item Cost (COGS)", -summary.totalItemCost, pctStr(-summary.totalItemCost, summary.revenue)],
     ["Less: Total Packaging Cost", -summary.totalPkgCost, pctStr(-summary.totalPkgCost, summary.revenue)],
     ["Add: Resellable Return Inventory Credit", summary.returnInventoryCredit, pctStr(summary.returnInventoryCredit, summary.revenue)],
     ["Add: Claims Recovered", summary.claimsRecovered, pctStr(summary.claimsRecovered, summary.revenue)],
     ["FINAL NET PROFIT", summary.netProfit, pctStr(summary.netProfit, summary.revenue)],
-    ["ROI on Item+Packaging Cost", summary.roiPct !== null ? `${summary.roiPct.toFixed(2)}%` : "—", ""],
+    ["ROI on Net Product Cost", summary.roiPct !== null ? `${summary.roiPct.toFixed(2)}%` : "—", ""],
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summarySheetRows), "P&L Summary");
 
@@ -428,6 +595,7 @@ export function exportProfitWorkbook(summary: ProfitSummary, reportName: string)
     "Daraz Payout": s.darazPayout,
     "Applied Item Cost": s.appliedItemCost,
     "Applied Pkg Cost": s.appliedPkgCost,
+    "Claims Recovered": s.claimsRecovered,
     "Net Profit": s.netProfit,
     "Margin %": s.marginPct ?? "",
   }));

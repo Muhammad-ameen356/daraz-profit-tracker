@@ -6,6 +6,7 @@ import {
   parseProductRecords,
   repairWorksheetRange,
 } from "../lib/csvParser";
+import { formatMonthKey, getStatementMonthKey } from "../lib/format";
 import { calculateProfit, detectCatalogWarnings } from "../lib/profitEngine";
 import type { ProductSku, ReturnDisposition } from "../types/daraz";
 
@@ -40,9 +41,13 @@ describe("classifyFeeName", () => {
     expect(classifyFeeName("Shipping Fee Paid by Buyer")).toBe("netShipping");
     expect(classifyFeeName("Free Shipping Max Fee")).toBe("platformFees");
     expect(classifyFeeName("Reversal of DARAZ Coins Discount")).toBe("promoFees");
+    expect(classifyFeeName("Sponsored Affiliate Commission")).toBe("promoFees");
+    expect(classifyFeeName("Daraz Marketing Solutions")).toBe("promoFees");
+    expect(classifyFeeName("Shipping Fee Subsidy")).toBe("netShipping");
     expect(classifyFeeName("Income Tax Withholding")).toBe("taxWithheld");
     expect(classifyFeeName("Sales Tax Withholding")).toBe("taxWithheld");
     expect(classifyFeeName("Order Cancellation Penalty")).toBe("penalties");
+    expect(classifyFeeName("Claims for Incorrect Penalties Charged")).toBe("penalties");
     expect(classifyFeeName("Brand New 2027 Daraz Adjustment")).toBe("otherFees");
   });
 });
@@ -242,5 +247,119 @@ describe("repairWorksheetRange", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]["Fee Name"]).toBe("Payment Fee");
     expect(rows[0]["Amount(Include Tax)"]).toBe(-10.33);
+  });
+});
+
+describe("real-world Daraz statement edge cases (from 47-week audit)", () => {
+  it("handles same-statement sale + return without dropping item or packaging cost, and tracks delayed return handling fees separately from cancels", () => {
+    // Week 09: Same order line sold (+1487) AND refunded (-1487) in the same statement
+    const week09 = [
+      "Statement Period;Statement Number;Transaction Date;Fee Name;Amount(Include Tax);VAT Amount;Release Status;Release Date;Order Creation Date;Order Number;Order Line ID;Seller SKU;Lazada SKU;Order Status;Product Name",
+      "23 Feb 2026 - 01 Mar 2026;STMT-009;24 Feb 2026;Product Price Paid by Buyer;1487.00;0;Released;03 Mar 2026;18 Feb 2026;ORD-9001;LINE-9001;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+      "23 Feb 2026 - 01 Mar 2026;STMT-009;27 Feb 2026;Product Price Refunded to Buyer;-1487.00;0;Released;03 Mar 2026;18 Feb 2026;ORD-9001;LINE-9001;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+      "23 Feb 2026 - 01 Mar 2026;STMT-009;24 Feb 2026;Shipping Fee Paid by Buyer;245.00;0;Released;03 Mar 2026;18 Feb 2026;ORD-9001;LINE-9001;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+      "23 Feb 2026 - 01 Mar 2026;STMT-009;24 Feb 2026;Shipping Fee;-281.75;36.75;Released;03 Mar 2026;18 Feb 2026;ORD-9001;LINE-9001;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+      "23 Feb 2026 - 01 Mar 2026;STMT-009;24 Feb 2026;Handling Fee;-23.00;3.00;Released;03 Mar 2026;18 Feb 2026;ORD-9001;LINE-9001;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+    ].join("\n");
+
+    // Week 11: Delayed Handling Fee for Return (-23) posted 2 weeks later on the same Order Line ID
+    const week11 = [
+      "Statement Period;Statement Number;Transaction Date;Fee Name;Amount(Include Tax);VAT Amount;Release Status;Release Date;Order Creation Date;Order Number;Order Line ID;Seller SKU;Lazada SKU;Order Status;Product Name",
+      "09 Mar 2026 - 15 Mar 2026;STMT-011;12 Mar 2026;Handling Fee for Return;-23.00;3.00;Released;17 Mar 2026;18 Feb 2026;ORD-9001;LINE-9001;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+    ].join("\n");
+
+    const stmts = [...parseDarazStatementCsv(week09, "09.csv"), ...parseDarazStatementCsv(week11, "11.csv")];
+
+    // Default (Damaged): Daraz net = (-36.75 - 23) + (-23) = -82.75; Item 700 + Pkg 120 = 820 => -902.75
+    const sumDamaged = calculateProfit(stmts, SAMPLE_PRODUCTS, {});
+    expect(sumDamaged.saleUnits).toBe(1);
+    expect(sumDamaged.returnUnits).toBe(1);
+    expect(sumDamaged.netUnits).toBe(0);
+    expect(sumDamaged.returnAdjustmentUnits).toBe(1);
+    expect(sumDamaged.cancelUnits).toBe(0);
+    expect(sumDamaged.canceledOrderCount).toBe(0);
+    expect(sumDamaged.grossSalesRevenue).toBe(1487);
+    expect(sumDamaged.refundRevenue).toBe(-1487);
+    expect(sumDamaged.revenue).toBe(0);
+    expect(sumDamaged.darazPayout).toBe(-82.75);
+    expect(sumDamaged.totalItemCost).toBe(700);
+    expect(sumDamaged.totalPkgCost).toBe(120);
+    expect(sumDamaged.netProfit).toBe(-902.75);
+    expect(sumDamaged.lines[0].legType).toBe("sale_and_return");
+    expect(sumDamaged.lines[1].legType).toBe("return_adjustment");
+
+    // Resellable: Item 700 credited back, Pkg 120 stays sunk => -82.75 - 120 = -202.75
+    const sumResellable = calculateProfit(stmts, SAMPLE_PRODUCTS, {
+      "LINE-9001": {
+        orderLineId: "LINE-9001",
+        disposition: "resellable",
+        claimRecovered: 50,
+        notes: "Intact box + partial shipping claim",
+      },
+    });
+    expect(sumResellable.totalItemCost).toBe(700);
+    expect(sumResellable.returnInventoryCredit).toBe(700);
+    expect(sumResellable.totalPkgCost).toBe(120);
+    expect(sumResellable.claimsRecovered).toBe(50);
+    expect(sumResellable.netProfit).toBe(-152.75);
+    expect(sumResellable.skus[0].claimsRecovered).toBe(50);
+    expect(sumResellable.skus[0].netProfit).toBe(-152.75);
+  });
+
+  it("parses Daraz 'To Release' preamble CSVs with Est Release Amount(Include Tax) and splits Released vs Pending payouts", () => {
+    const toReleaseCsv = [
+      "\uFEFFDownload at 25 Apr 2026 21:36:44 local time,the total to release amount is PKR 31,508.94",
+      '""',
+      "Statement Period;Statement Number;Transaction Date;Fee Name;Est Release Amount(Include Tax);VAT Amount;Release Status;Comment;Order Creation Date;Order Number;Order Line ID;Seller SKU;Lazada SKU;WHT Amount;WHT included in Amount;Order Status;Product Name;Short Code",
+      "20 Apr 2026 - 26 Apr 2026;STMT-017;25 Apr 2026;Product Price Paid by Buyer;600.00;0;Ready to Release;;23 Apr 2026;ORD-7001;LINE-7001;CASE-BLK;1001_PK-2001;0;NO;Delivered;Matte Phone Case;PK1",
+      "20 Apr 2026 - 26 Apr 2026;STMT-017;25 Apr 2026;Commission Fee;-69.30;9.04;Ready to Release;;23 Apr 2026;ORD-7001;LINE-7001;CASE-BLK;1001_PK-2001;0;NO;Delivered;Matte Phone Case;PK1",
+    ].join("\n");
+
+    const releasedCsv = [
+      "Statement Period;Statement Number;Transaction Date;Fee Name;Amount(Include Tax);VAT Amount;Release Status;Order Number;Order Line ID;Seller SKU;Lazada SKU;Order Status;Product Name",
+      "13 Apr 2026 - 19 Apr 2026;STMT-016;15 Apr 2026;Product Price Paid by Buyer;600.00;0;Released;ORD-6001;LINE-6001;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+    ].join("\n");
+
+    const stmts = [
+      ...parseDarazStatementCsv(releasedCsv, "16.csv"),
+      ...parseDarazStatementCsv(toReleaseCsv, "to_release.csv"),
+    ];
+    const summary = calculateProfit(stmts, SAMPLE_PRODUCTS, {});
+    expect(summary.releasedPayout).toBe(600);
+    expect(summary.pendingPayout).toBe(530.7);
+    expect(summary.darazPayout).toBe(1130.7);
+  });
+
+  it("uses net outlay (after resellable inventory credit) for ROI and supports legacy cached lines without grossSalesRevenue", () => {
+    const legacyCsv = [
+      "Statement Number;Fee Name;Amount(Include Tax);Order Number;Order Line ID;Seller SKU;Lazada SKU;Order Status;Product Name",
+      "S1;Product Price Paid by Buyer;600;O1;L1;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+      "S1;Product Price Paid by Buyer;1699;O2;L2;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+      "S1;Product Price Refunded to Buyer;-1699;O2;L2;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+      "S1;Handling Fee;-23;O2;L2;BUDS-PRO;1002_PK-2002;Returned;Wireless Earbuds Pro",
+    ].join("\n");
+
+    const parsed = parseDarazStatementCsv(legacyCsv, "legacy.csv");
+    // Simulate an older localStorage/Supabase record where grossSalesRevenue / refundRevenue didn't exist yet
+    for (const l of parsed[0].lines) {
+      delete l.grossSalesRevenue;
+      delete l.refundRevenue;
+    }
+
+    const summary = calculateProfit(parsed, SAMPLE_PRODUCTS, {
+      L2: { orderLineId: "L2", disposition: "resellable", claimRecovered: 0, notes: "" },
+    });
+    // O1: payout 600, item 200, pkg 40 -> +360
+    // O2: payout -23, item 700 - 700 credit = 0, pkg 120 -> -143
+    // Total net profit = 217, net outlay = (200 + 700 - 700) + (40 + 120) = 360 => ROI = 60.28%
+    expect(summary.netProfit).toBe(217);
+    expect(summary.returnInventoryCredit).toBe(700);
+    expect(summary.roiPct).toBe(60.28);
+  });
+
+  it("extracts sortable month keys from Daraz statement periods", () => {
+    expect(getStatementMonthKey("02 Nov 2026 - 08 Nov 2026")).toBe("2026-11");
+    expect(getStatementMonthKey("26 Jan 2026 - 01 Feb 2026")).toBe("2026-01");
+    expect(formatMonthKey("2026-11")).toBe("Nov 2026");
   });
 });

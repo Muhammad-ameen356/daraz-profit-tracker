@@ -7,12 +7,14 @@ import { ProductCatalogView } from "./components/ProductCatalogView";
 import { ProfitDashboard } from "./components/ProfitDashboard";
 import { ReturnsView } from "./components/ReturnsView";
 import { StatementUploadZone } from "./components/StatementUploadZone";
-import { calculateProfit, detectCatalogWarnings } from "./lib/profitEngine";
+import { calculateProfit, classifyOrderLineLeg, detectCatalogWarnings, getLineRevenueParts } from "./lib/profitEngine";
+import { formatMonthKey, getStatementMonthKey } from "./lib/format";
 import {
   clearLocalWorkspace,
   deleteCloudProduct,
   deleteCloudStatement,
   loadCloudWorkspace,
+  loadLocalStatementsIdb,
   loadLocalWorkspace,
   replaceCloudProducts,
   saveLocalDispositions,
@@ -78,7 +80,29 @@ export function App() {
       products: loc.products.length,
       statements: loc.statements.length,
     });
+    if (loc.statements.length === 0) {
+      void loadLocalStatementsIdb().then((idbStmts) => {
+        if (idbStmts.length > 0) {
+          setLocalSnapshotCount((prev) => ({ ...prev, statements: idbStmts.length }));
+        }
+      });
+    }
   }, []);
+
+  // Hydrate overflow local statements from IndexedDB when localStorage was bypassed for large histories
+  useEffect(() => {
+    if (user || initialLocal.statements.length > 0) return;
+    let active = true;
+    void loadLocalStatementsIdb().then((idbStmts) => {
+      if (!active || idbStmts.length === 0) return;
+      setStatements(idbStmts);
+      setSelectedStatement(idbStmts.length === 1 ? idbStmts[0].statementNumber : "ALL");
+      setLocalSnapshotCount((prev) => ({ ...prev, statements: idbStmts.length }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [user, initialLocal.statements.length]);
 
   // Hydrate cloud workspace when authenticated
   const hydrateCloud = useCallback(
@@ -145,19 +169,30 @@ export function App() {
     };
   }, [hydrateCloud, refreshLocalCounts]);
 
-  // Derived active statements for Profit Dashboard
+  // Derived active statements for Profit Dashboard (supports ALL, MONTH:YYYY-MM, or single statementNumber)
   const activeStatements = useMemo(() => {
     if (statements.length === 0) return [];
     if (selectedStatement === "ALL" || !selectedStatement) return statements;
+    if (selectedStatement.startsWith("MONTH:")) {
+      const monthKey = selectedStatement.slice(6);
+      const matches = statements.filter((s) => getStatementMonthKey(s.statementPeriod) === monthKey);
+      return matches.length > 0 ? matches : statements;
+    }
     const match = statements.find((s) => s.statementNumber === selectedStatement);
     return match ? [match] : statements;
   }, [statements, selectedStatement]);
 
   const reportLabel = useMemo(() => {
     if (activeStatements.length === 0) return "No Statements";
+    if (selectedStatement.startsWith("MONTH:")) {
+      const monthKey = selectedStatement.slice(6);
+      return `${formatMonthKey(monthKey)} (${activeStatements.length} ${
+        activeStatements.length === 1 ? "Week" : "Weeks"
+      })`;
+    }
     if (activeStatements.length === 1) return activeStatements[0].statementNumber;
     return `All ${activeStatements.length} Weeks Combined`;
-  }, [activeStatements]);
+  }, [activeStatements, selectedStatement]);
 
   const summary = useMemo(
     () => calculateProfit(activeStatements, products, dispositions),
@@ -167,13 +202,24 @@ export function App() {
   const catalogWarnings = useMemo(() => detectCatalogWarnings(products), [products]);
 
   const totalReturnIssueCount = useMemo(() => {
-    let count = 0;
+    const returnedLineIds = new Set<string>();
     for (const s of statements) {
       for (const l of s.lines) {
-        if (l.revenue <= 0.001) count += 1;
+        if (getLineRevenueParts(l).refundRevenue < -0.001) {
+          returnedLineIds.add(l.orderLineId);
+        }
       }
     }
-    return count;
+    const canceledOrders = new Set<string>();
+    for (const s of statements) {
+      for (const l of s.lines) {
+        const leg = classifyOrderLineLeg(l, returnedLineIds);
+        if (leg === "cancel_or_penalty") {
+          canceledOrders.add(l.orderNumber);
+        }
+      }
+    }
+    return returnedLineIds.size + canceledOrders.size;
   }, [statements]);
 
   // ============================================================================
@@ -315,7 +361,8 @@ export function App() {
           setIsSyncing(false);
         }
       } else {
-        saveLocalStatements(next);
+        const res = await saveLocalStatements(next);
+        if (!res.ok && res.error) notify("error", res.error);
         refreshLocalCounts();
       }
     },
@@ -342,7 +389,8 @@ export function App() {
           setIsSyncing(false);
         }
       } else {
-        saveLocalStatements(next);
+        const res = await saveLocalStatements(next);
+        if (!res.ok && res.error) notify("error", res.error);
         refreshLocalCounts();
       }
     },
@@ -353,7 +401,10 @@ export function App() {
     async (disp: ReturnDisposition) => {
       setDispositions((prev) => {
         const next = { ...prev, [disp.orderLineId]: disp };
-        if (!user) saveLocalDispositions(next);
+        if (!user) {
+          const res = saveLocalDispositions(next);
+          if (!res.ok && res.error) notify("error", res.error);
+        }
         return next;
       });
 
@@ -371,6 +422,9 @@ export function App() {
   const handleSyncLocalToCloud = useCallback(async () => {
     if (!user) return;
     const local = loadLocalWorkspace();
+    if (local.statements.length === 0) {
+      local.statements = await loadLocalStatementsIdb();
+    }
     setIsSyncing(true);
     try {
       await syncLocalWorkspaceToCloud(user.id, local);

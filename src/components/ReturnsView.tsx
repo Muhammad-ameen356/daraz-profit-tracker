@@ -27,41 +27,49 @@ export function ReturnsView({
     [allStatements, products, dispositions]
   );
 
-  // Map orderLineId -> original sale leg (for cross-statement round-trip reconciliation)
-  const saleByLineId = useMemo(() => {
-    const map = new Map<string, CalculatedLine>();
+  // Group ALL statement legs by orderLineId (captures original sale, return leg, AND delayed
+  // follow-up legs such as Handling Fee for Return or Quality Return Penalties weeks later)
+  const legsByLineId = useMemo(() => {
+    const map = new Map<string, CalculatedLine[]>();
     for (const l of fullSummary.lines) {
-      if (l.legType === "sale") {
-        map.set(l.orderLineId, l);
-      }
+      const list = map.get(l.orderLineId);
+      if (list) list.push(l);
+      else map.set(l.orderLineId, [l]);
     }
     return map;
   }, [fullSummary.lines]);
 
+  // Include BOTH cross-week return legs AND same-statement sale+return legs
   const returnLines = useMemo(
-    () => fullSummary.lines.filter((l) => l.legType === "return"),
+    () =>
+      fullSummary.lines.filter(
+        (l) => l.legType === "return" || l.legType === "sale_and_return"
+      ),
     [fullSummary.lines]
   );
 
+  // Only true cancellation / fulfillment-penalty legs (excludes same-week returns & return handling fees)
   const penaltyLines = useMemo(
     () => fullSummary.lines.filter((l) => l.legType === "cancel_or_penalty"),
     [fullSummary.lines]
   );
 
-
-  // Presentation-only header totals
+  // Presentation-only header totals (exact full-lifecycle round-trip across all statements)
   const headerStats = useMemo(() => {
     let roundTrip = 0;
     let recovered = 0;
+    const seenReturnLineIds = new Set<string>();
     for (const ret of returnLines) {
-      const orig = saleByLineId.get(ret.orderLineId);
-      roundTrip += orig ? orig.netProfit + ret.netProfit : ret.netProfit;
+      if (seenReturnLineIds.has(ret.orderLineId)) continue;
+      seenReturnLineIds.add(ret.orderLineId);
+      const allLegs = legsByLineId.get(ret.orderLineId) || [ret];
+      roundTrip += allLegs.reduce((sum, x) => sum + x.netProfit, 0);
       recovered += dispositions[ret.orderLineId]?.claimRecovered || 0;
     }
     const penaltyTotal = penaltyLines.reduce((s, p) => s + p.penalties, 0);
     const penaltyImpact = penaltyLines.reduce((s, p) => s + p.netProfit, 0);
     return { roundTrip, recovered, penaltyTotal, penaltyImpact };
-  }, [returnLines, penaltyLines, saleByLineId, dispositions]);
+  }, [returnLines, penaltyLines, legsByLineId, dispositions]);
 
   if (returnLines.length === 0 && penaltyLines.length === 0) {
     return (
@@ -141,12 +149,17 @@ export function ReturnsView({
                 claimRecovered: 0,
                 notes: "",
               };
-              const origSale = saleByLineId.get(ret.orderLineId);
-              const roundTripPayout = origSale
-                ? origSale.darazPayout + ret.darazPayout
+              const allLegs = legsByLineId.get(ret.orderLineId) || [ret];
+              const origSale = allLegs.find((l) => l.legType === "sale");
+              const followUpLegs = allLegs.filter((l) => l.legType === "return_adjustment");
+              const followUpPayout = followUpLegs.reduce((s, l) => s + l.darazPayout, 0);
+              const isSameWeek = ret.legType === "sale_and_return";
+              const hasFullLifecycle = isSameWeek || Boolean(origSale);
+              const roundTripPayout = hasFullLifecycle
+                ? allLegs.reduce((s, l) => s + l.darazPayout, 0)
                 : null;
-              const roundTripProfit = origSale
-                ? origSale.netProfit + ret.netProfit
+              const roundTripProfit = hasFullLifecycle
+                ? allLegs.reduce((s, l) => s + l.netProfit, 0)
                 : null;
 
               return (
@@ -157,10 +170,31 @@ export function ReturnsView({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span className="mono mr-1 text-[12.5px]">Order #{ret.orderNumber}</span>
                     <span className="tag tag-neutral">Stmt #{ret.statementNumber}</span>
+                    {isSameWeek && (
+                      <span className="tag bg-warn-bg text-warn">
+                        Same-Week Sale &amp; Return
+                      </span>
+                    )}
                     {origSale && (
                       <span className="tag tag-sage">
                         <Link2 className="h-3 w-3" strokeWidth={2.75} />
                         Matched Delivery in #{origSale.statementNumber}
+                      </span>
+                    )}
+                    {followUpLegs.length > 0 && (
+                      <span
+                        className="tag bg-loss-bg text-loss"
+                        title={followUpLegs
+                          .map(
+                            (f) =>
+                              `#${f.statementNumber}: ${f.fees
+                                .map((e) => `${e.feeName} (${fmtSignedPkr(e.amountIncTax)})`)
+                                .join(", ")}`
+                          )
+                          .join(" | ")}
+                      >
+                        +{followUpLegs.length} Follow-up Fee{followUpLegs.length > 1 ? "s" : ""}{" "}
+                        ({fmtSignedPkr(followUpPayout)})
                       </span>
                     )}
                   </div>
@@ -292,8 +326,16 @@ export function ReturnsView({
                 profit.
               </div>
             </div>
-            <span className="badge bg-loss-bg !px-3 !py-1 !text-[13px] text-loss">
-              {fmtPkr(Math.abs(headerStats.penaltyTotal))} in penalties
+            <span
+              className={`badge !px-3 !py-1 !text-[13px] ${
+                headerStats.penaltyTotal > 0.005
+                  ? "bg-sage-100 text-sage-800"
+                  : "bg-loss-bg text-loss"
+              }`}
+            >
+              {headerStats.penaltyTotal > 0.005
+                ? `${fmtSignedPkr(headerStats.penaltyTotal)} claims recovered`
+                : `${fmtSignedPkr(headerStats.penaltyTotal)} net penalties`}
             </span>
           </div>
 
@@ -308,7 +350,18 @@ export function ReturnsView({
                 <span className="text-right">Net Impact</span>
               </div>
               {penaltyLines.map((p) => {
-                const tone = p.netProfit < -0.005 ? "text-loss" : "text-n-700";
+                const tone =
+                  p.netProfit < -0.005
+                    ? "text-loss"
+                    : p.netProfit > 0.005
+                    ? "text-sage-700"
+                    : "text-n-700";
+                const penTone =
+                  p.penalties < -0.005
+                    ? "text-loss"
+                    : p.penalties > 0.005
+                    ? "text-sage-700"
+                    : "text-n-700";
                 return (
                   <div
                     key={`${p.statementNumber}-${p.orderLineId}`}
@@ -326,7 +379,7 @@ export function ReturnsView({
                     <div className="text-[13px] text-n-800">
                       {p.fees.map((f) => f.feeName).join(", ") || p.orderStatus}
                     </div>
-                    <div className={`text-right font-medium ${p.penalties < -0.005 ? "text-loss" : "text-n-700"}`}>
+                    <div className={`text-right font-medium ${penTone}`}>
                       {fmtSignedPkr(p.penalties)}
                     </div>
                     <div className={`text-right font-semibold ${tone}`}>
