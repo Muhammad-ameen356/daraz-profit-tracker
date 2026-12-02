@@ -41,17 +41,46 @@ const MONTHS: Record<string, { num: string; label: string }> = {
 const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
- * Extracts a sortable YYYY-MM month key from a Daraz statement period like "02 Nov 2026 - 08 Nov 2026".
+ * Extracts a sortable YYYY-MM month key from a Daraz statement period like:
+ * - "02 Nov 2026 - 08 Nov 2026"
+ * - "Nov 02, 2026 - Nov 08, 2026"
+ * - "2026-11-02 - 2026-11-08" or "2026/11/02"
+ * - "02/11/2026 - 08/11/2026"
  * Returns "" when no parseable date is present.
  */
 export function getStatementMonthKey(statementPeriod: string): string {
   if (!statementPeriod) return "";
-  const startPart = statementPeriod.split("-")[0]?.trim() || statementPeriod;
-  const match = startPart.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
-  if (!match) return "";
-  const mon = MONTHS[match[2].slice(0, 3).toLowerCase()];
-  if (!mon) return "";
-  return `${match[3]}-${mon.num}`;
+  const startPart = statementPeriod.split(/\s+-\s+|\s+to\s+/i)[0]?.trim() || statementPeriod.trim();
+
+  // Format 1: DD Mon YYYY (e.g. "02 Nov 2026")
+  const dmyText = startPart.match(/\b(\d{1,2})\s+([A-Za-z]{3,9})\s+(\d{4})\b/);
+  if (dmyText) {
+    const mon = MONTHS[dmyText[2].slice(0, 3).toLowerCase()];
+    if (mon) return `${dmyText[3]}-${mon.num}`;
+  }
+
+  // Format 2: Mon DD, YYYY (e.g. "Nov 02, 2026")
+  const mdyText = startPart.match(/\b([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})\b/);
+  if (mdyText) {
+    const mon = MONTHS[mdyText[1].slice(0, 3).toLowerCase()];
+    if (mon) return `${mdyText[3]}-${mon.num}`;
+  }
+
+  // Format 3: ISO YYYY-MM-DD or YYYY/MM/DD
+  const iso = startPart.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+  if (iso) {
+    const mm = Number(iso[2]);
+    if (mm >= 1 && mm <= 12) return `${iso[1]}-${String(mm).padStart(2, "0")}`;
+  }
+
+  // Format 4: DD/MM/YYYY or DD-MM-YYYY
+  const dmyNum = startPart.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/);
+  if (dmyNum) {
+    const mm = Number(dmyNum[2]);
+    if (mm >= 1 && mm <= 12) return `${dmyNum[3]}-${String(mm).padStart(2, "0")}`;
+  }
+
+  return "";
 }
 
 export function formatMonthKey(monthKey: string): string {

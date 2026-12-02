@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { isPendingReleaseStatus } from "./csvParser";
+import { fmtSignedPkr, getStatementMonthKey } from "./format";
 import type {
   CalculatedLine,
   CalculatedOrder,
@@ -9,6 +10,7 @@ import type {
   ProductSku,
   ProfitSummary,
   ReturnDisposition,
+  StatementHealthWarning,
   StatementOrderLine,
   TransactionLegType,
 } from "../types/daraz";
@@ -437,6 +439,8 @@ export function calculateProfit(
   const marginPct = revenue > 0.001 ? round2((netProfit / revenue) * 100) : null;
   const roiPct = netOutlay > 0.001 ? round2((netProfit / netOutlay) * 100) : null;
 
+  const statementWarnings = detectStatementWarnings(statements, calcLines);
+
   return {
     orderCount: orders.length,
     lineCount: calcLines.length,
@@ -474,7 +478,160 @@ export function calculateProfit(
     lines: calcLines,
     orders,
     skus,
+    statementWarnings,
   };
+}
+
+/**
+ * Inspects parsed statements and calculated lines for any unhandled Daraz fee names,
+ * schema renames, separate WHT amounts, unknown release statuses, or unparseable date periods.
+ * Ensures the app fails loud instead of silently miscalculating if Daraz changes its CSV format.
+ */
+export function detectStatementWarnings(
+  statements: ImportedStatement[],
+  calcLines: CalculatedLine[]
+): StatementHealthWarning[] {
+  const warnings: StatementHealthWarning[] = [];
+
+  // 1. CRITICAL: Delivered or platform-fee-bearing lines with positive payout/otherFees but Rs 0 recognized revenue
+  // (Instant alarm if Daraz renames "Product Price Paid by Buyer" to an unrecognized label!)
+  const suspiciousRevLines: CalculatedLine[] = [];
+  for (const l of calcLines) {
+    if (l.grossSalesRevenue > 0.001 || l.refundRevenue < -0.001) continue;
+    const statusLower = (l.orderStatus || "").toLowerCase();
+    const isDeliveredPositive = statusLower.includes("deliver") && l.darazPayout > 0.01;
+    const hasPositiveOtherWithPlatformFees = l.otherFees > 0.01 && l.platformFees < -0.01;
+    if (isDeliveredPositive || hasPositiveOtherWithPlatformFees) {
+      suspiciousRevLines.push(l);
+    }
+  }
+  if (suspiciousRevLines.length > 0) {
+    const totalSusPayout = round2(suspiciousRevLines.reduce((s, l) => s + l.darazPayout, 0));
+    const suspectFeeNames = new Set<string>();
+    for (const l of suspiciousRevLines) {
+      for (const f of l.fees) {
+        if (f.bucket === "otherFees" && f.amountIncTax > 0) {
+          suspectFeeNames.add(f.feeName);
+        }
+      }
+    }
+    const examples =
+      suspectFeeNames.size > 0
+        ? Array.from(suspectFeeNames).slice(0, 6)
+        : suspiciousRevLines.slice(0, 5).map((l) => `Order #${l.orderNumber} (${fmtSignedPkr(l.darazPayout)})`);
+
+    warnings.push({
+      type: "unrecognized_revenue_schema",
+      severity: "critical",
+      title: `${suspiciousRevLines.length} Delivered Order${suspiciousRevLines.length === 1 ? "" : "s"} Missing Recognized Product Revenue`,
+      impact:
+        "Profit is likely OVERSTATED — Daraz may have renamed its product-price fee label, so item & packaging cost could not be applied to these orders.",
+      affectedCount: suspiciousRevLines.length,
+      amountImpact: totalSusPayout,
+      examples,
+    });
+  }
+
+  // 2. CRITICAL: Separate WHT Amount populated while WHT included in Amount != YES
+  let sepWhtRows = 0;
+  let sepWhtTotal = 0;
+  const sepWhtStmts: string[] = [];
+  for (const s of statements) {
+    if ((s.separateWhtRowCount ?? 0) > 0) {
+      sepWhtRows += s.separateWhtRowCount ?? 0;
+      sepWhtTotal = round2(sepWhtTotal + (s.separateWhtTotal ?? 0));
+      sepWhtStmts.push(`${s.statementNumber} (${s.separateWhtRowCount} rows)`);
+    }
+  }
+  if (sepWhtRows > 0) {
+    warnings.push({
+      type: "separate_wht_amount",
+      severity: "critical",
+      title: `Separate WHT Amount Found on ${sepWhtRows} Row${sepWhtRows === 1 ? "" : "s"}`,
+      impact:
+        "Daraz populated 'WHT Amount' separately with 'WHT included in Amount = NO'. Verify whether this tax was deducted outside Amount(Include Tax).",
+      affectedCount: sepWhtRows,
+      amountImpact: sepWhtTotal,
+      examples: sepWhtStmts.slice(0, 6),
+    });
+  }
+
+  // 3. WARNING: Any unrecognized fee names that landed in otherFees
+  const unknownFeeMap = new Map<string, { count: number; total: number }>();
+  for (const l of calcLines) {
+    for (const f of l.fees) {
+      if (f.bucket === "otherFees") {
+        const prev = unknownFeeMap.get(f.feeName) || { count: 0, total: 0 };
+        prev.count += 1;
+        prev.total = round2(prev.total + f.amountIncTax);
+        unknownFeeMap.set(f.feeName, prev);
+      }
+    }
+  }
+  if (unknownFeeMap.size > 0) {
+    let totalOther = 0;
+    let totalRows = 0;
+    const examples: string[] = [];
+    for (const [name, info] of Array.from(unknownFeeMap.entries()).sort(
+      (a, b) => Math.abs(b[1].total) - Math.abs(a[1].total)
+    )) {
+      totalOther = round2(totalOther + info.total);
+      totalRows += info.count;
+      examples.push(`${name} (${info.count}×, ${fmtSignedPkr(info.total)})`);
+    }
+    warnings.push({
+      type: "unclassified_fee_names",
+      severity: "warning",
+      title: `${unknownFeeMap.size} Unrecognized Daraz Fee Label${unknownFeeMap.size === 1 ? "" : "s"} (${totalRows} row${totalRows === 1 ? "" : "s"})`,
+      impact:
+        "Daraz Payout and Final Net Profit ARE still exact (included in 'Other Daraz Fees'), unless one of these is actually a renamed product price or income-tax credit.",
+      affectedCount: totalRows,
+      amountImpact: totalOther,
+      examples: examples.slice(0, 8),
+    });
+  }
+
+  // 4. INFO: Unknown Release Status strings
+  const unknownStatuses = new Set<string>();
+  for (const s of statements) {
+    for (const st of s.unknownReleaseStatuses || []) {
+      unknownStatuses.add(st);
+    }
+  }
+  if (unknownStatuses.size > 0) {
+    warnings.push({
+      type: "unknown_release_status",
+      severity: "info",
+      title: `${unknownStatuses.size} Unrecognized Release Status Value${unknownStatuses.size === 1 ? "" : "s"}`,
+      impact:
+        "Final Net Profit is unaffected — these rows defaulted to Released in the Released vs. Pending payout split.",
+      affectedCount: unknownStatuses.size,
+      amountImpact: null,
+      examples: Array.from(unknownStatuses).slice(0, 6),
+    });
+  }
+
+  // 5. INFO: Unparseable Statement Period date format (Month filter fallback)
+  const badPeriods: string[] = [];
+  for (const s of statements) {
+    if (s.statementPeriod && !getStatementMonthKey(s.statementPeriod)) {
+      badPeriods.push(`${s.statementNumber}: "${s.statementPeriod}"`);
+    }
+  }
+  if (badPeriods.length > 0) {
+    warnings.push({
+      type: "unparseable_statement_period",
+      severity: "info",
+      title: `${badPeriods.length} Statement Period${badPeriods.length === 1 ? "" : "s"} Could Not Be Grouped by Month`,
+      impact:
+        "Final Net Profit is unaffected — only the Month filter bar cannot group these unrecognized date formats.",
+      affectedCount: badPeriods.length,
+      amountImpact: null,
+      examples: badPeriods.slice(0, 6),
+    });
+  }
+
+  return warnings;
 }
 
 /**

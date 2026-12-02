@@ -11,7 +11,13 @@ import type {
 export function classifyFeeName(rawName: string): FeeBucket {
   const fn = rawName.trim().toLowerCase();
 
-  if (fn.includes("product price")) return "revenue";
+  if (
+    fn.includes("product price") ||
+    fn.includes("item price") ||
+    fn.includes("merchandise")
+  ) {
+    return "revenue";
+  }
 
   // Shipping legs (buyer paid, shipping fee, shipping discount/voucher) — NOT "Free Shipping Max Fee"
   if (
@@ -26,7 +32,9 @@ export function classifyFeeName(rawName: string): FeeBucket {
     return "netShipping";
   }
 
-  if (fn.includes("withholding")) return "taxWithheld";
+  if (fn.includes("withholding") || /\bwht\b/.test(fn) || fn.includes("advance tax")) {
+    return "taxWithheld";
+  }
 
   if (fn.includes("penalt") || fn.includes("breach")) return "penalties";
 
@@ -69,6 +77,19 @@ export function isPendingReleaseStatus(releaseStatus: string | undefined): boole
     s.includes("unreleased") ||
     s.includes("hold") ||
     s.includes("processing")
+  );
+}
+
+export function isKnownReleasedStatus(releaseStatus: string | undefined): boolean {
+  if (!releaseStatus) return false;
+  const s = releaseStatus.trim().toLowerCase();
+  if (!s) return false;
+  return (
+    s === "released" ||
+    s.includes("released") ||
+    s.includes("paid") ||
+    s.includes("settled") ||
+    s.includes("completed")
   );
 }
 
@@ -181,6 +202,8 @@ export function parseDarazStatementRecords(
   const colStmtPeriod = findColumn(headers, ["Statement Period"]);
   const colTxnDate = findColumn(headers, ["Transaction Date"]);
   const colVat = findColumn(headers, ["VAT Amount"]);
+  const colWhtAmount = findColumn(headers, ["WHT Amount", "Withholding Tax Amount"]);
+  const colWhtIncluded = findColumn(headers, ["WHT included in Amount", "WHT Included"]);
   const colReleaseStatus = findColumn(headers, ["Release Status"]);
   const colReleaseDate = findColumn(headers, ["Release Date"]);
   const colComment = findColumn(headers, ["Comment"]);
@@ -203,6 +226,9 @@ export function parseDarazStatementRecords(
       overheadTotal: number;
       releasedPayout: number;
       pendingPayout: number;
+      separateWhtRowCount: number;
+      separateWhtTotal: number;
+      unknownReleaseStatuses: Set<string>;
     }
   >();
 
@@ -213,6 +239,8 @@ export function parseDarazStatementRecords(
 
     const amount = parseNumber(rawAmount);
     const vat = colVat ? parseNumber(row[colVat]) : 0;
+    const whtAmount = colWhtAmount ? parseNumber(row[colWhtAmount]) : 0;
+    const whtIncluded = colWhtIncluded ? cellToString(row[colWhtIncluded]) : "";
     const stmtNum =
       (colStmtNum ? cellToString(row[colStmtNum]) : "") ||
       fileName.replace(/\.(csv|txt|xlsx|xls)$/i, "");
@@ -235,16 +263,28 @@ export function parseDarazStatementRecords(
         overheadTotal: 0,
         releasedPayout: 0,
         pendingPayout: 0,
+        separateWhtRowCount: 0,
+        separateWhtTotal: 0,
+        unknownReleaseStatuses: new Set(),
       });
     }
     const stmt = stmtMap.get(stmtNum)!;
     stmt.rowCount += 1;
     if (!stmt.statementPeriod && stmtPeriod) stmt.statementPeriod = stmtPeriod;
 
+    // Flag if Daraz ever begins reporting WHT separately outside Amount(Include Tax)
+    if (Math.abs(whtAmount) > 0.001 && whtIncluded.toLowerCase() !== "yes") {
+      stmt.separateWhtRowCount += 1;
+      stmt.separateWhtTotal = round2(stmt.separateWhtTotal + whtAmount);
+    }
+
     if (isPendingReleaseStatus(releaseStatus)) {
       stmt.pendingPayout = round2(stmt.pendingPayout + amount);
     } else {
       stmt.releasedPayout = round2(stmt.releasedPayout + amount);
+      if (releaseStatus && !isKnownReleasedStatus(releaseStatus)) {
+        stmt.unknownReleaseStatuses.add(releaseStatus);
+      }
     }
 
     // Store-level / non-order charges (e.g., Sponsored Search Ads, storage fees)
@@ -334,7 +374,11 @@ export function parseDarazStatementRecords(
         break;
       case "taxWithheld":
         line.taxWithheld = round2(line.taxWithheld + amount);
-        if (feeName.toLowerCase().includes("income")) {
+        if (
+          feeName.toLowerCase().includes("income") ||
+          feeName.toLowerCase().includes("advance tax") ||
+          feeName.toLowerCase().includes("236")
+        ) {
           line.incomeTaxWht = round2(line.incomeTaxWht + amount);
         } else {
           line.salesTaxWht = round2(line.salesTaxWht + amount);
@@ -363,6 +407,9 @@ export function parseDarazStatementRecords(
       overheadTotal: round2(s.overheadTotal),
       releasedPayout: round2(s.releasedPayout),
       pendingPayout: round2(s.pendingPayout),
+      separateWhtRowCount: s.separateWhtRowCount,
+      separateWhtTotal: round2(s.separateWhtTotal),
+      unknownReleaseStatuses: Array.from(s.unknownReleaseStatuses),
     });
   }
 

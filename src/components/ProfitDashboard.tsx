@@ -371,6 +371,106 @@ export function ProfitDashboard({
         </section>
       )}
 
+      {/* Unhandled Daraz Data / Schema Drift Banner */}
+      {summary.statementWarnings.length > 0 && (() => {
+        const hasCritical = summary.statementWarnings.some((w) => w.severity === "critical");
+        return (
+          <section
+            role="alert"
+            className={`flex flex-col gap-3 rounded-[28px] border px-5 py-[18px] ${
+              hasCritical
+                ? "border-loss-bd bg-loss-bg"
+                : "border-warn-bd bg-warn-banner"
+            }`}
+          >
+            <div className="flex flex-wrap items-start gap-3">
+              <span
+                className={`icon-disc h-[38px] w-[38px] ${
+                  hasCritical ? "bg-loss text-n-100" : "bg-warn-icon text-warn"
+                }`}
+              >
+                <AlertTriangle className="h-[18px] w-[18px]" strokeWidth={2.75} />
+              </span>
+              <div className="min-w-0 flex-[1_1_240px]">
+                <div
+                  className={`text-lg leading-[1.25] font-semibold tracking-[-0.02em] ${
+                    hasCritical ? "text-loss" : "text-warn-ink"
+                  }`}
+                >
+                  {hasCritical
+                    ? "Unhandled Daraz Format Detected — Check Profit Accuracy"
+                    : "New or Unrecognized Daraz Fields Detected"}
+                </div>
+                <div
+                  className={`text-[13px] text-pretty ${
+                    hasCritical ? "text-ink" : "text-warn-sub"
+                  }`}
+                >
+                  Daraz may have renamed a fee label, status, or column in this export. Review the
+                  details below so nothing is silently missed.
+                </div>
+              </div>
+              <span
+                className={`badge ${
+                  hasCritical ? "bg-loss text-n-100" : "bg-warn-icon text-warn"
+                }`}
+              >
+                {summary.statementWarnings.length}{" "}
+                {summary.statementWarnings.length === 1 ? "alert" : "alerts"}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              {summary.statementWarnings.map((w) => {
+                const isCrit = w.severity === "critical";
+                const isWarn = w.severity === "warning";
+                return (
+                  <div
+                    key={w.type}
+                    className="flex flex-col gap-1.5 rounded-[20px] bg-card/85 px-4 py-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`badge !px-2 !py-px !text-[11px] ${
+                            isCrit
+                              ? "bg-loss-bg text-loss"
+                              : isWarn
+                              ? "bg-warn-bg text-warn"
+                              : "bg-n-200 text-n-800"
+                          }`}
+                        >
+                          {isCrit ? "May Affect Profit" : isWarn ? "Exact Profit · New Fee" : "Display Only"}
+                        </span>
+                        <span className="font-semibold text-ink">{w.title}</span>
+                      </div>
+                      {w.amountImpact !== null && (
+                        <span className={`mono text-xs font-semibold ${amountColor(w.amountImpact)}`}>
+                          {fmtSignedPkr(w.amountImpact)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[12.5px] text-pretty text-n-700">{w.impact}</div>
+                    {w.examples.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {w.examples.map((ex) => (
+                          <span
+                            key={ex}
+                            className="mono rounded-full bg-ground px-2.5 py-0.5 text-[11.5px] !font-normal text-n-800"
+                          >
+                            {ex}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
+
       {/* KPI Strip */}
       <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] gap-4">
         <div className="card flex flex-col gap-3 px-[22px] py-5">

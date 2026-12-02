@@ -80,6 +80,11 @@ export interface ImportedStatement {
   overheadTotal: number;
   releasedPayout?: number;
   pendingPayout?: number;
+  /** Rows where WHT Amount != 0 while WHT included in Amount != YES */
+  separateWhtRowCount?: number;
+  separateWhtTotal?: number;
+  /** Non-empty Release Status strings not recognized as Released or Pending */
+  unknownReleaseStatuses?: string[];
 }
 
 export type ReturnDispositionType = "damaged" | "resellable";
@@ -198,6 +203,26 @@ export interface ProfitSummary {
   lines: CalculatedLine[];
   orders: CalculatedOrder[];
   skus: CalculatedSkuRow[];
+  statementWarnings: StatementHealthWarning[];
+}
+
+export type StatementWarningSeverity = "critical" | "warning" | "info";
+
+export type StatementWarningType =
+  | "unrecognized_revenue_schema"
+  | "separate_wht_amount"
+  | "unclassified_fee_names"
+  | "unknown_release_status"
+  | "unparseable_statement_period";
+
+export interface StatementHealthWarning {
+  type: StatementWarningType;
+  severity: StatementWarningSeverity;
+  title: string;
+  impact: string;
+  affectedCount: number;
+  amountImpact: number | null;
+  examples: string[];
 }
 
 export interface CatalogWarning {

@@ -229,6 +229,18 @@ export async function loadCloudWorkspace(userId: string): Promise<WorkspaceData>
       !Array.isArray(payload) && typeof payload?.pendingPayout === "number"
         ? payload.pendingPayout
         : undefined;
+    const separateWhtRowCount =
+      !Array.isArray(payload) && typeof payload?.separateWhtRowCount === "number"
+        ? payload.separateWhtRowCount
+        : undefined;
+    const separateWhtTotal =
+      !Array.isArray(payload) && typeof payload?.separateWhtTotal === "number"
+        ? payload.separateWhtTotal
+        : undefined;
+    const unknownReleaseStatuses =
+      !Array.isArray(payload) && Array.isArray(payload?.unknownReleaseStatuses)
+        ? payload.unknownReleaseStatuses
+        : undefined;
     return {
       statementNumber: r.statement_number,
       statementPeriod: r.statement_period || "",
@@ -240,6 +252,9 @@ export async function loadCloudWorkspace(userId: string): Promise<WorkspaceData>
       overheadTotal: Number(r.overhead_amount) || 0,
       releasedPayout,
       pendingPayout,
+      separateWhtRowCount,
+      separateWhtTotal,
+      unknownReleaseStatuses,
     };
   });
 
@@ -322,6 +337,9 @@ export async function upsertCloudStatements(
       overheadEntries: s.overheadEntries,
       releasedPayout: s.releasedPayout,
       pendingPayout: s.pendingPayout,
+      separateWhtRowCount: s.separateWhtRowCount,
+      separateWhtTotal: s.separateWhtTotal,
+      unknownReleaseStatuses: s.unknownReleaseStatuses,
     },
     imported_at: s.importedAt,
   }));

@@ -357,9 +357,58 @@ describe("real-world Daraz statement edge cases (from 47-week audit)", () => {
     expect(summary.roiPct).toBe(60.28);
   });
 
-  it("extracts sortable month keys from Daraz statement periods", () => {
+  it("extracts sortable month keys from Daraz statement periods in multiple date formats", () => {
     expect(getStatementMonthKey("02 Nov 2026 - 08 Nov 2026")).toBe("2026-11");
     expect(getStatementMonthKey("26 Jan 2026 - 01 Feb 2026")).toBe("2026-01");
+    expect(getStatementMonthKey("Nov 02, 2026 - Nov 08, 2026")).toBe("2026-11");
+    expect(getStatementMonthKey("2026-11-02 - 2026-11-08")).toBe("2026-11");
+    expect(getStatementMonthKey("02/11/2026 - 08/11/2026")).toBe("2026-11");
     expect(formatMonthKey("2026-11")).toBe("Nov 2026");
+  });
+
+  it("flags unhandled Daraz fee names, renamed product-price rows, separate WHT amounts, unknown release statuses, and unparseable periods", () => {
+    const driftedCsv = [
+      "Statement Period;Statement Number;Transaction Date;Fee Name;Amount(Include Tax);VAT Amount;WHT Amount;WHT included in Amount;Release Status;Order Number;Order Line ID;Seller SKU;Lazada SKU;Order Status;Product Name",
+      // 1) Daraz renamed Product Price Paid by Buyer -> "Buyer Sale Credit" (unrecognized revenue!)
+      "Week 49 of 2026;STMT-DRIFT;01 Dec 2026;Buyer Sale Credit;600.00;0;12.00;NO;Queued For Bank;ORD-D1;LINE-D1;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+      "Week 49 of 2026;STMT-DRIFT;01 Dec 2026;Commission Fee;-70.00;9.13;0;NO;Queued For Bank;ORD-D1;LINE-D1;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+      // 2) Brand-new unknown surcharge fee
+      "Week 49 of 2026;STMT-DRIFT;01 Dec 2026;2027 Marketplace Infrastructure Fee;-35.00;4.56;0;NO;Queued For Bank;ORD-D1;LINE-D1;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+    ].join("\n");
+
+    const parsed = parseDarazStatementCsv(driftedCsv, "drift.csv");
+    const summary = calculateProfit(parsed, SAMPLE_PRODUCTS, {});
+    const types = summary.statementWarnings.map((w) => w.type);
+
+    // Every single schema-drift condition must fail loud with a clear warning!
+    expect(types).toContain("unrecognized_revenue_schema");
+    expect(types).toContain("separate_wht_amount");
+    expect(types).toContain("unclassified_fee_names");
+    expect(types).toContain("unknown_release_status");
+    expect(types).toContain("unparseable_statement_period");
+
+    // Payout itself STILL reconciles to the exact paisa (600 - 70 - 35 = 495)
+    expect(summary.darazPayout).toBe(495);
+    const revWarn = summary.statementWarnings.find((w) => w.type === "unrecognized_revenue_schema")!;
+    expect(revWarn.severity).toBe("critical");
+    expect(revWarn.examples).toContain("Buyer Sale Credit");
+  });
+
+  it("handles expanded aliases (Item Price Credit, WHT - Income / Advance Tax) with zero warnings", () => {
+    const aliasCsv = [
+      "Statement Period;Statement Number;Transaction Date;Fee Name;Amount(Include Tax);VAT Amount;WHT Amount;WHT included in Amount;Release Status;Order Number;Order Line ID;Seller SKU;Lazada SKU;Order Status;Product Name",
+      "02 Dec 2026 - 08 Dec 2026;STMT-ALIAS;03 Dec 2026;Item Price Credit;600.00;0;0;NO;Released;ORD-A1;LINE-A1;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+      "02 Dec 2026 - 08 Dec 2026;STMT-ALIAS;03 Dec 2026;Advance Tax 236H;-12.00;0;0;NO;Released;ORD-A1;LINE-A1;CASE-BLK;1001_PK-2001;Delivered;Matte Phone Case",
+    ].join("\n");
+
+    const parsed = parseDarazStatementCsv(aliasCsv, "alias.csv");
+    const summary = calculateProfit(parsed, SAMPLE_PRODUCTS, {});
+    expect(summary.statementWarnings).toHaveLength(0);
+    expect(summary.saleUnits).toBe(1);
+    expect(summary.totalItemCost).toBe(200);
+    expect(summary.totalPkgCost).toBe(40);
+    expect(summary.incomeTaxWht).toBe(-12);
+    expect(summary.netProfit).toBe(348);
+    expect(summary.netProfitFilerAdjusted).toBe(360);
   });
 });
